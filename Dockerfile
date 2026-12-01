@@ -9,7 +9,7 @@ COPY prisma ./prisma
 RUN npm ci --no-audit --no-fund && npm run prisma:generate
 
 FROM builder AS migration
-ARG VERSION=0.1.0-rc.6
+ARG VERSION=0.1.0-rc.7
 ARG REVISION
 LABEL org.opencontainers.image.title="Auth Edge migrations" org.opencontainers.image.version=$VERSION org.opencontainers.image.revision=$REVISION org.opencontainers.image.source="https://github.com/xdkaine/auth-edge"
 COPY scripts/migrate.mjs scripts/instance-files.mjs ./scripts/
@@ -19,7 +19,7 @@ FROM builder AS dependencies
 RUN npm prune --omit=dev --no-audit --no-fund
 
 FROM base AS app
-ARG VERSION=0.1.0-rc.6
+ARG VERSION=0.1.0-rc.7
 ARG REVISION
 LABEL org.opencontainers.image.title="Auth Edge" org.opencontainers.image.version=$VERSION org.opencontainers.image.revision=$REVISION org.opencontainers.image.source="https://github.com/xdkaine/auth-edge"
 RUN apk add --no-cache su-exec

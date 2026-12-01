@@ -48,6 +48,9 @@ jobs:
         env:
           AUTH_TEST_PREVIOUS_RELEASE: 0.1.0-rc.5
 
+      - name: Test upstream Keycloak with BookStack
+        run: node tests/local-bookstack.mjs --upstream
+
       - name: Package tested images
         if: startsWith(github.ref, 'refs/tags/v')
         env:

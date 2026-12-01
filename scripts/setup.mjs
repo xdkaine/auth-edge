@@ -35,4 +35,5 @@ ensure('auth-keys.json', () => {
     OIDC_CLIENT_SECRET: randomHex(),
   });
 });
-if (process.env.AUTH_ENABLED_PROVIDERS !== 'local') console.log('Provide the directory bind password in secrets/ldap-password before starting Auth.');
+if (process.env.AUTH_ENABLED_PROVIDERS === 'oidc') console.log('Provide the upstream web client secret in secrets/upstream-client-secret.');
+else if (process.env.AUTH_ENABLED_PROVIDERS !== 'local') console.log('Provide the directory bind password in secrets/ldap-password before starting Auth.');

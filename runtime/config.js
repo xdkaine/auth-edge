@@ -73,8 +73,8 @@ function loadConfig() {
     const requestedProviders = optional('AUTH_ENABLED_PROVIDERS', 'ad')
         .split(',').map((provider) => provider.trim().toLowerCase()).filter(Boolean);
     if (requestedProviders.length === 0 || new Set(requestedProviders).size !== requestedProviders.length
-        || requestedProviders.some((provider) => !['ad', 'steam', 'discord', 'local'].includes(provider))) {
-        throw new Error('AUTH_ENABLED_PROVIDERS must list unique values from ad,steam,discord,local');
+        || requestedProviders.some((provider) => !['ad', 'steam', 'discord', 'local', 'oidc'].includes(provider))) {
+        throw new Error('AUTH_ENABLED_PROVIDERS must list unique values from ad,steam,discord,local,oidc');
     }
     const enabledProviders = requestedProviders;
     // Directory credentials are only required when AD sign-in is enabled.
@@ -113,7 +113,8 @@ function loadConfig() {
     const verificationRequired = turnstileEnabled &&
         (enabledProviders.includes('ad') || truthy('AUTH_ADMIN_LOCAL_RECOVERY_ENABLED'));
     const mfa = (0, mfa_config_1.loadMfaConfig)(required('AUTH_ISSUER'));
-    if (enabledProviders.includes('local')) {
+    const upstream = enabledProviders.includes('oidc') ? require('../lib/upstream-oidc.cjs').loadSettings(process.env, required('AUTH_ISSUER')) : undefined;
+    if (upstream || enabledProviders.includes('local')) {
         const admins = optional('AUTH_ADMIN_USERNAMES').split(',').map(name => name.trim().toLowerCase());
         if (enabledProviders.length !== 1 || !mfa.required || truthy('AUTH_ADMIN_LOCAL_RECOVERY_ENABLED')
             || !admins.every(require('../lib/local-accounts.cjs').validEmail) || mfa.allowTotp || mfa.duo || mfa.webPush || optional('AUTH_SHARED_MFA_ROLE'))
@@ -136,7 +137,7 @@ function loadConfig() {
             .split(',')
             .map((key) => key.trim())
             .filter(Boolean),
-        enabledProviders,
+        enabledProviders, upstream,
         discordClientId,
         discordClientSecret,
         ...bootstrap,

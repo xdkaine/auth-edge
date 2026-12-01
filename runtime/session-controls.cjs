@@ -20,6 +20,8 @@ function paused(req) { return require('./httputil').parseCookies(req)[C.PAUSE_CO
 async function policyCheck(ctx, redis, config) {
   const oidc = ctx?.oidc;
   if (!oidc?.session?.accountId) return false;
+  // The upstream login check independently verifies and binds the one-use proof.
+  if (config.upstream && oidc.result?.login?.accountId === oidc.session.accountId && oidc.result.meta?.upstreamReceipt) return false;
   const proof = oidc.result?.login?.accountId === oidc.session.accountId ? oidc.result?.meta?.mfaReceipt : null;
   const id = TOKEN.test(proof || '') ? proof : await redis.get('authsvc:mfa:session:' + oidc.session.uid);
   const receipt = parse(await redis.get(RECEIPT + id));

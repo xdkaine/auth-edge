@@ -10,7 +10,7 @@ const broker_identity_1 = require("./broker-identity");
 function clientSignInMethods(policy, enabled) {
     if (!policy)
         return [];
-    const allowed = policy.allowedMethods ?? (policy.restricted ? ['ad'] : ['ad','local']);
+    const allowed = policy.allowedMethods ?? (policy.restricted ? ['ad'] : ['ad','local','oidc']);
     return enabled.filter((method) => allowed.includes(method));
 }
 function record(value) {
@@ -43,8 +43,8 @@ function validateAccessPolicy(value) {
         const methods = value.allowedMethods;
         const groupClaims = value.groupClaims ?? [];
         const requiredGroupDns = value.requiredGroupDns ?? [];
-        if (!value.restricted || !Array.isArray(methods) || methods.length < 1 || methods.length > 3
-            || methods.some((method) => !['ad', 'steam', 'discord'].includes(method))
+        if (!value.restricted || !Array.isArray(methods) || methods.length < 1 || methods.length > 4
+            || methods.some((method) => !['ad', 'steam', 'discord', 'oidc'].includes(method))
             || new Set(methods).size !== methods.length || value.mappings.length !== 0
             || Object.hasOwn(value, 'application')
             || !Array.isArray(groupClaims) || groupClaims.length > 32

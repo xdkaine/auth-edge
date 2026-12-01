@@ -8,7 +8,8 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 const version = readFileSync('VERSION', 'utf8').trim();
-const previous = process.env.AUTH_TEST_PREVIOUS_RELEASE;
+const federated = process.argv.includes('--upstream');
+const previous = federated ? undefined : process.env.AUTH_TEST_PREVIOUS_RELEASE;
 const previousDir = resolve(process.env.AUTH_TEST_PREVIOUS_DIR || '.previous-local');
 if (previous) {
   assert.match(previous, /^\d+\.\d+\.\d+(?:-rc\.\d+)?$/);
@@ -21,7 +22,8 @@ const port = Number(process.env.AUTH_TEST_LOCAL_PORT || 18444);
 const auth = 'https://auth.example.test:' + port;
 const books = 'https://books.example.test:' + port;
 const admin = 'owner@example.test', user = 'reader@example.test';
-const args = ['compose','-p',project,'--env-file',envFile,'-f','compose.yaml','-f','compose.local.yaml','-f','tests/compose.bookstack.yaml'];
+const args = ['compose','-p',project,'--env-file',envFile,'-f','compose.yaml','-f',federated ? 'compose.upstream.yaml' : 'compose.local.yaml','-f','tests/compose.bookstack.yaml'];
+if (federated) args.push('-f','tests/compose.upstream-test.yaml');
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(AUTH_|LDAP_|OIDC_|COMPOSE_|BOOKS_)/i.test(key)));
 const settings = { AUTH_HOST:'auth.example.test', AUTH_INSTANCE_DIR:dir.replaceAll('\\','/'), AUTH_TEST_PORT:String(port),
   AUTH_ADMIN_CIDRS:'private_ranges', AUTH_ADMIN_USERNAMES:admin, BOOKS_DB_PASSWORD:randomBytes(32).toString('hex'),
@@ -90,13 +92,16 @@ function bookUser(){
     'MYSQL_PWD="$MARIADB_PASSWORD" exec mariadb -N -u books bookstack -e "$1"', 'db-check',
     "SELECT CONCAT(id, ':', external_auth_id) FROM users WHERE email = 'reader@example.test'");
 }
-async function bookLogin(page, context){
-  await context.clearCookies();
+async function waitForBookStack(page){
   for(let attempt=0;attempt<60;attempt++){
     const r=await page.goto(books+'/login');
     if(r?.ok() && await page.locator('form[action$="/oidc/login"]').count())break;
     await wait(1500);
   }
+}
+async function bookLogin(page, context){
+  await context.clearCookies();
+  await waitForBookStack(page);
   await page.locator('form[action$="/oidc/login"] button').click();
   await page.waitForURL(url=>url.origin===auth && url.pathname.startsWith('/interaction/'));
   await page.locator('#passkey-signin').click();
@@ -106,24 +111,7 @@ async function bookLogin(page, context){
   assert.equal(await page.locator('input[name="name"]').inputValue(),'Library Reader');
   const row=bookUser();assert.match(row,/^\d+:.+/);return row;
 }
-let browser;
-try{
-  save();mkdirSync(join(dir,'secrets'));mkdirSync(join(dir,'config'));
-  if(previous){
-    assert.notEqual(previous,version);
-    for (const file of ['compose.yaml','compose.local.yaml']) args[args.indexOf(file)]=join(previousDir,file);
-  }
-  run('run','--rm','--no-deps','setup');
-  run('up','-d','--no-build','--wait','--wait-timeout','300','auth','caddy');
-  const release=()=>run('exec','-T','auth','node','-p','process.env.APP_REVISION');
-  assert.equal(release(),previous||version);
-  const ca=run('exec','-T','caddy','cat','/data/caddy/pki/authorities/local/root.crt');
-  writeFileSync(join(dir,'config','test-ca.pem'),ca+'\n');
-  browser=await chromium.launch({args:['--no-proxy-server','--host-resolver-rules=MAP auth.example.test 127.0.0.1, MAP books.example.test 127.0.0.1']});
-  const operator=await device(browser), reader=await device(browser);
-  await enroll(operator.page,invitation(admin,'Library Owner'),admin);
-  Object.assign(settings,await register(operator.page));save();
-  console.log('Local administrator enrolled a passkey and registered BookStack through the console.');
+async function verifyLocalUpgrade(reader,ca,release) {
   const code=invitation(user,'Library Reader');
   await enroll(reader.page,code,user);
   await reader.page.goto(auth+'/account/activate');await reader.page.getByLabel('Enrollment code').fill(code);
@@ -173,6 +161,45 @@ try{
   await recovered.page.waitForFunction(()=>document.getElementById('passkey-status')?.textContent?.includes('could not'));
   assert.equal(bookUser(),id);
   console.log('Disabled local account denied a new passkey sign-in.');
+}
+let browser;
+try{
+  mkdirSync(join(dir,'secrets'));mkdirSync(join(dir,'config'));
+  const upstream = federated ? await import('./upstream-bookstack.mjs') : null;
+  const fixture = upstream?.prepareUpstream(dir,settings,auth);
+  save();
+  if(previous){
+    assert.notEqual(previous,version);
+    for (const file of ['compose.yaml','compose.local.yaml']) args[args.indexOf(file)]=join(previousDir,file);
+  }
+  run('run','--rm','--no-deps','setup');
+  if (federated) {
+    run('up','-d','--no-deps','caddy','keycloak');
+    for (let i=0;i<90;i++) {
+      try {
+        const ca=run('exec','-T','caddy','cat','/data/caddy/pki/authorities/local/root.crt');
+        writeFileSync(join(dir,'config','test-ca.pem'),ca+'\n');
+        run('exec','-T','caddy','wget','-qO','/dev/null','http://keycloak:8080/realms/library/.well-known/openid-configuration');
+        break;
+      } catch(error) { if(i===89) throw error; await wait(1500); }
+    }
+  }
+  run('up','-d','--no-build','--wait','--wait-timeout','300','auth','caddy');
+  const release=()=>run('exec','-T','auth','node','-p','process.env.APP_REVISION');
+  assert.equal(release(),previous||version);
+  const ca=run('exec','-T','caddy','cat','/data/caddy/pki/authorities/local/root.crt');
+  writeFileSync(join(dir,'config','test-ca.pem'),ca+'\n');
+  browser=await chromium.launch({args:['--no-proxy-server','--host-resolver-rules=MAP auth.example.test 127.0.0.1, MAP books.example.test 127.0.0.1, MAP idp.example.test 127.0.0.1']});
+  const operator=await device(browser), reader=await device(browser);
+  await enroll(operator.page,invitation(admin,'Library Owner'),admin);
+  Object.assign(settings,await register(operator.page));save();
+  console.log('Local administrator enrolled a passkey and registered BookStack through the console.');
+  if (federated) {
+    run('up','-d','--wait','--wait-timeout','200','bookstack');
+    await upstream.verifyUpstream({...reader,fixture,auth,books,bookUser,waitForBookStack});
+  } else {
+    await verifyLocalUpgrade(reader,ca,release);
+  }
 } catch (error) {
   // Playwright may include request cookies in its multi-line call log.
   const firstLine=String(error.message).split('\n')[0].replace(/[\w-]{40,}/g,'[redacted]');

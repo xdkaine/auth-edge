@@ -1,0 +1,15 @@
+services:
+  caddy:
+    networks:
+      frontend:
+        aliases: [idp.example.test]
+  keycloak:
+    image: quay.io/keycloak/keycloak@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    command: [start-dev, --import-realm]
+    environment:
+      KC_HOSTNAME: https://idp.example.test:${AUTH_TEST_PORT}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+    volumes:
+      - ${AUTH_INSTANCE_DIR}/realm.json:/opt/keycloak/data/import/realm.json:ro
+    networks: [frontend]

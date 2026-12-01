@@ -154,6 +154,7 @@ async function main() {
     await page.locator('#username').fill(username);
     await page.locator('#password').fill(readSecret('admin-password'));
     await page.locator('form').filter({ has: page.locator('#password') }).locator('button[type=submit]').click();
+    await page.waitForLoadState('networkidle');
     await page.locator('#registration summary').click();
     await page.locator('#grant').fill(grant);
     await page.locator('#register').click();
@@ -166,24 +167,28 @@ async function main() {
     assert.ok(code, 'OIDC callback returned a code');
 
     const clientSecret = compose('exec', '-T', 'auth', 'node', 'scripts/run.mjs', '-e', 'process.stdout.write(process.env.OIDC_CLIENT_SECRET)').trim();
-    const tokens = await https(new URL(discovery.token_endpoint).pathname, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Authorization: 'Basic ' + Buffer.from(clientId + ':' + clientSecret).toString('base64'),
-      },
-      body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: verifier }).toString(),
-    });
-    assert.equal(tokens.status, 200, 'Exchange the authorization code with its PKCE verifier');
-    const { id_token: idToken } = JSON.parse(tokens.body);
-    const [head, payload, signature] = idToken.split('.');
-    const header = JSON.parse(Buffer.from(head, 'base64url'));
-    const claims = JSON.parse(Buffer.from(payload, 'base64url'));
-    const key = JSON.parse(jwks.body).keys.find(k => k.kid === header.kid);
-    assert.ok(key && verify('RSA-SHA256', Buffer.from(head + '.' + payload), createPublicKey({ key, format: 'jwk' }), Buffer.from(signature, 'base64url')));
-    assert.equal(claims.iss, issuer);
-    assert.equal(claims.aud, clientId);
-    assert.ok(claims.sub);
+    const exchangeCode = async (id, secret, code, verifier) => {
+      const tokens = await https(new URL(discovery.token_endpoint).pathname, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Authorization: 'Basic ' + Buffer.from(id + ':' + secret).toString('base64'),
+        },
+        body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: verifier }).toString(),
+      });
+      assert.equal(tokens.status, 200, 'Exchange the authorization code with its PKCE verifier');
+      const { id_token: idToken } = JSON.parse(tokens.body);
+      const [head, payload, signature] = idToken.split('.');
+      const header = JSON.parse(Buffer.from(head, 'base64url'));
+      const claims = JSON.parse(Buffer.from(payload, 'base64url'));
+      const key = JSON.parse(jwks.body).keys.find(k => k.kid === header.kid);
+      assert.ok(key && verify('RSA-SHA256', Buffer.from(head + '.' + payload), createPublicKey({ key, format: 'jwk' }), Buffer.from(signature, 'base64url')));
+      assert.equal(claims.iss, issuer);
+      assert.equal(claims.aud, id);
+      assert.ok(claims.sub);
+      return claims.sub;
+    };
+    const subject = await exchangeCode(clientId, clientSecret, code, verifier);
     console.log('Samba AD password, WebAuthn enrollment and authentication, OIDC PKCE, and ID-token signature passed');
 
     await page.goto(issuer + '/admin');
@@ -191,6 +196,7 @@ async function main() {
       await page.locator('#username').fill(username);
       await page.locator('#password').fill(readSecret('admin-password'));
       await page.locator('form').filter({ has: page.locator('#password') }).locator('button[type=submit]').click();
+      await page.waitForLoadState('networkidle');
       await page.locator('#passkey').click();
       await page.waitForURL(url => url.pathname === '/admin');
     }
@@ -222,6 +228,7 @@ async function main() {
         return response.url;
       }, intentId);
       await page.goto(challengeUrl);
+      await page.waitForLoadState('networkidle');
       await page.locator('#passkey').click();
       await page.waitForURL(url => url.pathname === '/admin/api/verification');
       created = await register(intentId);
@@ -230,6 +237,34 @@ async function main() {
     const { client, clientSecret: newSecret } = JSON.parse(created.body);
     assert.ok(client.clientId && newSecret);
     console.log('First administrator can sign in and register an OIDC client');
+
+    if (!existing) {
+      const settings = readFileSync(config, 'utf8').split('\n').filter(line => !line.startsWith('OIDC_'));
+      writeFileSync(config, settings.join('\n'));
+      compose('up', '-d', '--wait', '--no-deps', '--force-recreate', 'auth');
+      await context.clearCookies();
+      const verifier = randomBytes(48).toString('base64url');
+      const state = randomBytes(20).toString('hex');
+      authorize.searchParams.set('client_id', client.clientId);
+      authorize.searchParams.set('state', state);
+      authorize.searchParams.set('code_challenge', createHash('sha256').update(verifier).digest('base64url'));
+      await page.goto(authorize.href);
+      if (!(await page.locator('#username').isVisible())) {
+        await page.locator('summary').filter({ hasText: /use password/i }).first().click();
+      }
+      await page.locator('#username').fill(username);
+      await page.locator('#password').fill(readSecret('admin-password'));
+      await page.locator('form').filter({ has: page.locator('#password') }).locator('button[type=submit]').click();
+      await page.waitForLoadState('networkidle');
+      await page.locator('#passkey').click();
+      await page.waitForURL(url => url.origin === clientOrigin && url.pathname === '/oidc/callback');
+      const callback = new URL(page.url());
+      assert.equal(callback.searchParams.get('state'), state);
+      const code = callback.searchParams.get('code');
+      assert.ok(code);
+      assert.equal(await exchangeCode(client.clientId, newSecret, code, verifier), subject);
+      console.log('Registered client completed passkey sign-in and signed PKCE exchange with no static client');
+    }
   } finally {
     await browser.close();
   }

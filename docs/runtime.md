@@ -4,7 +4,7 @@ The initial release starts from a 104-module production baseline. The files unde
 
 `runtime-baseline.json` pins the source baseline. `runtime-portability.json` records the exact changes for independent installations. This keeps configuration changes reviewable without rebuilding from the older TypeScript tree or copying operational history. Future changes should be implemented in the maintained product source and reviewed with existing login, policy, and recovery behavior in mind.
 
-The initial release supports a customer-owned AD directory and an issuer per instance. Private directory and Windows gateway integrations require explicit operator configuration. Application catalog entries come from the customer's registry. No plugin API is introduced in this release.
+The initial release supports a customer-owned AD directory and an issuer per instance. Private directory and Windows gateway integrations require explicit operator configuration. Application catalog entries come from the customer's registry. The public package keeps its own dependency lockfile.
 
 ## Development tests
 
@@ -19,3 +19,7 @@ node tests/acceptance.mjs
 ```
 
 `npm run build` verifies the runtime inventory. `npm test` checks the version and runtime manifest. The acceptance suite uses a disposable Samba AD directory, fresh PostgreSQL and Redis volumes, a local HTTPS CA, and Chromium's virtual authenticator.
+
+## Change a runtime module
+
+Edit the module under `runtime/`. Keep `runtime-baseline.json` as the reference for the imported version. Add or update that module's entry in `runtime-portability.json` with the reason and the SHA-256 of the edited bytes. Use `sha256sum runtime/FILENAME` on Linux or `Get-FileHash` on Windows. Include the module and manifest in the same pull request. Shared instance configuration lives under `lib/`. Run the build, unit tests and clean-install test before tagging a new version.

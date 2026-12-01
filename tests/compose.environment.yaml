@@ -1,0 +1,9 @@
+services:
+  auth:
+    user: "1001:1001"
+    cap_drop: [ALL]
+    secrets: !reset []
+    environment:
+      AUTH_CONFIG_SOURCE: environment
+    env_file:
+      - ${AUTH_INSTANCE_DIR}/orchestrator.env

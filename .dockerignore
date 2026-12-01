@@ -7,8 +7,6 @@
 !lib/
 !lib/**
 !runtime/
-!lib/
-!lib/**
 !runtime/**
 !runtime-baseline.json
 !runtime-portability.json

@@ -1,15 +1,26 @@
 import { readSecret, databaseUrl } from './instance-files.mjs';
 
-const keys = JSON.parse(readSecret('auth_keys'));
-const names = [
-  'AUTH_JWKS', 'AUTH_COOKIE_KEYS', 'AUTH_MFA_ENCRYPTION_KEY',
-  'AUTH_CLIENT_SECRET_ENC_KEY', 'OIDC_CLIENT_SECRET',
-];
-for (const name of names) {
-  if (typeof keys[name] !== 'string' || !keys[name]) {
-    throw new Error('Missing instance key ' + name + ' in auth-keys.json');
+const source = process.env.AUTH_CONFIG_SOURCE || 'files';
+const names = ['AUTH_JWKS', 'AUTH_COOKIE_KEYS', 'AUTH_MFA_ENCRYPTION_KEY', 'AUTH_CLIENT_SECRET_ENC_KEY'];
+if (source === 'files') {
+  names.push('OIDC_CLIENT_SECRET');
+  const keys = JSON.parse(readSecret('auth_keys'));
+  for (const name of names) {
+    if (typeof keys[name] !== 'string' || !keys[name]) {
+      throw new Error('Missing instance key ' + name + ' in auth-keys.json');
+    }
+    process.env[name] = keys[name];
   }
-  process.env[name] = keys[name];
+  process.env.DATABASE_URL = databaseUrl('auth_runtime', readSecret('runtime_db_password'));
+  process.env.LDAP_BIND_PASSWORD = readSecret('ldap_password');
+} else if (source === 'environment') {
+  const required = [...names, 'DATABASE_URL', 'REDIS_URL', 'LDAP_BIND_PASSWORD'];
+  if (process.env.OIDC_CLIENT_ID) required.push('OIDC_CLIENT_SECRET');
+  for (const name of required) {
+    if (!process.env[name]?.trim()) throw new Error('Missing instance setting ' + name);
+  }
+} else {
+  throw new Error('AUTH_CONFIG_SOURCE must be files or environment');
 }
 const issuer = new URL(process.env.AUTH_ISSUER);
 if (issuer.origin !== process.env.AUTH_ISSUER || issuer.protocol !== 'https:') {
@@ -18,8 +29,9 @@ if (issuer.origin !== process.env.AUTH_ISSUER || issuer.protocol !== 'https:') {
 if (!process.env.AUTH_ADMIN_USERNAMES?.trim() && !process.env.AUTH_ADMIN_GROUPS?.trim()) {
   throw new Error('Configure an Active Directory administrator or administrator group');
 }
-process.env.DATABASE_URL = databaseUrl('auth_runtime', readSecret('runtime_db_password'));
-process.env.LDAP_BIND_PASSWORD = readSecret('ldap_password');
-
-const args = ['su-exec', 'node:node', process.execPath, ...process.argv.slice(2)];
-process.execve('/sbin/su-exec', args, process.env);
+const args = [process.execPath, ...process.argv.slice(2)];
+if (process.getuid() === 0) {
+  process.execve('/sbin/su-exec', ['su-exec', 'node:node', ...args], process.env);
+} else {
+  process.execve(process.execPath, args, process.env);
+}

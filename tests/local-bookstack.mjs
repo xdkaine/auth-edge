@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { get } from 'node:https';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -120,13 +121,24 @@ try{
   const operator=await device(browser), reader=await device(browser);
   await enroll(operator.page,invite(admin,'Library Owner'),admin);
   Object.assign(settings,await register(operator.page));save();
+  console.log('Local administrator enrolled a passkey and registered BookStack through the console.');
   const code=invite(user,'Library Reader');
   await enroll(reader.page,code,user);
   await reader.page.goto(auth+'/account/activate');await reader.page.getByLabel('Enrollment code').fill(code);
   await reader.page.getByRole('button',{name:'Continue'}).click();await reader.page.getByRole('alert').waitFor();
-  const discovery=await operator.page.request.get(auth+'/.well-known/openid-configuration');
-  const {jwks_uri}=await discovery.json();
-  const keys=async()=> (await operator.page.request.get(jwks_uri)).json();
+  const metadata = path => new Promise((resolve,reject) => {
+    const request = get({hostname:'127.0.0.1', port, servername:'auth.example.test', path, ca,
+      headers:{Host:new URL(auth).host}, timeout:10000}, response => {
+      let body='';
+      response.on('data', chunk => {body+=chunk;});
+      response.on('error',reject);
+      response.on('end',()=>{try{assert.equal(response.statusCode,200);resolve(JSON.parse(body));}catch(error){reject(error);}});
+    });
+    request.on('error',reject);
+    request.on('timeout',()=>request.destroy(new Error('Local issuer timed out')));
+  });
+  const {jwks_uri}=await metadata('/.well-known/openid-configuration');
+  const keys=()=>metadata(new URL(jwks_uri).pathname);
   const before=await keys();
   run('up','-d','--wait','--wait-timeout','200','bookstack');
   const id=await bookLogin(reader.page,reader.context);
@@ -145,6 +157,12 @@ try{
   await reader.page.waitForFunction(()=>document.getElementById('passkey-status')?.textContent?.includes('could not'));
   assert.equal(bookUser(),id);
   console.log('Disabled local account denied a new passkey sign-in.');
+} catch (error) {
+  // Playwright may include request cookies in its multi-line call log.
+  const firstLine=String(error.message).split('\n')[0].replace(/[\w-]{40,}/g,'[redacted]');
+  const frame=String(error.stack).split('\n').find(line=>line.includes('local-bookstack.mjs:'));
+  console.error(firstLine,frame?.trim() || '');
+  process.exitCode=1;
 } finally {
   await browser?.close();
   try {run('down','--volumes','--remove-orphans');} finally {rmSync(dir,{recursive:true,force:true});}

@@ -47,7 +47,7 @@ For a routine backup, run `(cd "$BACKUP_DIR" && sha256sum -c SHA256SUMS)` and re
 
 ### Restore on another host
 
-Extract the matching verified bundle into a fresh directory on a host that can reach the same directory service. Use an empty Compose project, preserve the issuer hostname, and keep the recovery instance isolated from user traffic until it passes verification.
+Extract the matching verified bundle into a fresh directory. AD-backed instances need connectivity to the same directory service. Local accounts, passkeys and invitations are in the Auth database. Use an empty Compose project, preserve the issuer hostname, and keep the recovery instance isolated from user traffic until it passes verification.
 
 - Set `BACKUP_DIR` to the absolute path of the copied backup directory.
 - Set `DATA_IDENTITY` and `CONFIG_IDENTITY` to the paths to the matching age identities.

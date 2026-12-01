@@ -61,7 +61,7 @@
   },
   "config.js": {
     "reason": "Load optional bootstrap clients from explicit operator configuration. Support passkey-only local identities alongside the AD installation mode.",
-    "sha256": "04342e017a3842d0131f2a5a7797d7879e1999f993e82a98936bf9357c9087a3"
+    "sha256": "067c3c720b657f61d334946cf0d11e15ec0142b869eb89d67614adeb6cc3cf06"
   },
   "db.js": {
     "sha256": "02fa8d0ac5087fe34709a616f502a2dfbaaf750c90d03702407dd2b784099202",

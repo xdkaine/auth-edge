@@ -51,7 +51,7 @@ Extract the matching verified bundle into a fresh directory on a host that can r
 
 - Set `BACKUP_DIR` to the absolute path of the copied backup directory.
 - Set `DATA_IDENTITY` and `CONFIG_IDENTITY` to the paths to the matching age identities.
-- Run the commands below in Bash from the new install directory.
+- Load the matching release images with `sh scripts/load-images.sh`, then run these commands in Bash from the new install directory.
 
 ```bash
 set -euo pipefail
@@ -63,7 +63,7 @@ age -d -i "$DATA_IDENTITY" "$BACKUP_DIR/auth-db.dump.age" |
   docker compose exec -T db pg_restore --exit-on-error --no-owner --no-acl -U auth_owner -d auth
 age -d -i "$CONFIG_IDENTITY" "$BACKUP_DIR/caddy-data.tar.age" |
   docker compose run --rm --no-deps -T --entrypoint tar caddy -xf - -C /data
-docker compose up -d --build --wait
+docker compose up -d --no-build --wait
 docker compose ps -a
 ```
 
@@ -89,4 +89,14 @@ Use `--no-build` in the final Compose startup command above.
 
 ### Upgrade or roll back
 
-For an upgrade, keep the Compose project name, databases, and instance files. Check the release notes and rehearse on a separate instance. If you need to roll back a schema change, restore the matching backup into an empty project that runs the prior release.
+1. Record the running release and Compose project name (`docker compose ls`). Keep that release, its images, a verified database backup and the matching configuration and keys.
+2. Unpack the new release beside the old one. In the new release directory, set `COMPOSE_PROJECT_NAME` to the original project name in your shell or .env, and use the same private .env, feature settings and `AUTH_INSTANCE_DIR`. Use absolute paths for instance storage outside the release directory. Keep the issuer, database, volumes and signing/MFA keys stable.
+3. Load the exact new images with `sh scripts/load-images.sh`. Rehearse migrations and sign-in on an isolated copy before choosing a rollout window.
+4. In the window, stop the old Auth service before schema changes. Run `docker compose run --rm migrate` from the new release and proceed only on success. Run `docker compose up -d --no-build --wait`. Verify issuer, signing keys, an existing passkey and a registered application's sign-in.
+5. For a compatible schema, use the previous bundle, project name, configuration and images to start the prior version. For an incompatible migration, restore the matching backup into a fresh project first. Preserve the failed instance for investigation.
+
+## Existing orchestrated installations
+
+The same application image accepts operator-managed settings with `AUTH_CONFIG_SOURCE=environment`. Supply the existing HTTPS issuer, database and Redis URLs, directory settings, LDAP bind password, admin configuration, signing keys, cookie keys, MFA key and client encryption key using your platform's secret manager. Supply the matching OIDC secret if using a static client. Use the image's default entrypoint. It supports a non-root UID selected by the orchestrator and a read-only root filesystem.
+
+Keep each installation's configuration, directory, stores and private keys separate. Copy the release image into your private registry or import its archive into each eligible container-runtime node. Record the exact release and image ID in your deployment. The bundled migration job provisions a new Compose database and role. For an existing externally managed database, review schema and grants using its own migration process before rollout.

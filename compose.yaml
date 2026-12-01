@@ -39,10 +39,8 @@ services:
       retries: 25
 
   migrate:
-    image: auth-edge-migrate:0.1.0-rc.3
-    build:
-      context: .
-      target: migration
+    image: auth-edge-migrate:0.1.0-rc.4
+    pull_policy: never
     depends_on:
       db:
         condition: service_healthy
@@ -50,10 +48,8 @@ services:
     networks: [stores]
 
   auth:
-    image: auth-edge:0.1.0-rc.3
-    build:
-      context: .
-      target: app
+    image: auth-edge:0.1.0-rc.4
+    pull_policy: never
     init: true
     restart: unless-stopped
     read_only: true

@@ -6,6 +6,10 @@ The initial release starts from a 104-module production baseline. The files unde
 
 The initial release supports a customer-owned AD directory and an issuer per instance. Private directory and Windows gateway integrations require explicit operator configuration. Application catalog entries come from the customer's registry. The public package keeps its own dependency lockfile.
 
+## Build the product locally
+
+From a configured checkout, `docker compose -f compose.yaml -f compose.build.yaml build auth migrate` builds the same two targets used for release. Application changes belong in this repository. Store instance settings separately and promote an explicit tested release when you are ready.
+
 ## Development tests
 
 Use Docker, a current Node.js 22 release, and Chromium to run the clean-install suite.

@@ -6,7 +6,7 @@ Auth Edge is a self-hosted, single-issuer identity provider for organizations wi
 
 ## Before you start
 
-- **Docker host.** Use Linux with Docker Engine 25 or newer and Docker Compose 2.20.2 or newer. The first build downloads images and dependencies.
+- **Docker host.** Use Linux with Docker Engine 25 or newer and Docker Compose 2.20.2 or newer. Release images are available for Linux amd64 and arm64.
 - **HTTPS hostname.** Point a dedicated DNS name at the host and allow inbound TCP ports 80 and 443 for Caddy. Keep the hostname stable because passkeys are bound to it.
 - **Existing Active Directory.** The host needs network access to AD over LDAPS and must trust the directory certificate. Create a dedicated read-only bind account and choose a separate AD user to administer Auth.
 
@@ -16,12 +16,12 @@ Docker Compose runs Auth, PostgreSQL, Redis, and Caddy together. Each installati
 
 ### 1. Download and unpack
 
-Download `auth-edge-v0.1.0-rc.3.tar.gz` and `SHA256SUMS` from the [v0.1.0-rc.3 release](https://github.com/xdkaine/auth-edge/releases/tag/v0.1.0-rc.3) into the same directory. The checksum must pass before extraction.
+Download `auth-edge-v0.1.0-rc.4.tar.gz` and `SHA256SUMS` from the [v0.1.0-rc.4 release](https://github.com/xdkaine/auth-edge/releases/tag/v0.1.0-rc.4) into the same directory. Verify the source bundle before extraction. The image loader checks the architecture-specific archive separately.
 
 ```sh
-sha256sum -c SHA256SUMS &&
-  tar -xzf auth-edge-v0.1.0-rc.3.tar.gz &&
-  cd auth-edge-v0.1.0-rc.3 &&
+sha256sum --ignore-missing -c SHA256SUMS &&
+  tar -xzf auth-edge-v0.1.0-rc.4.tar.gz &&
+  cd auth-edge-v0.1.0-rc.4 &&
   cp .env.example .env
 ```
 
@@ -41,20 +41,21 @@ AUTH_ADMIN_USERNAMES=auth-admin@example.com
 
 If AD uses a private CA, put its PEM certificate at `config/directory-ca.pem` with permissions `0644` and uncomment `LDAP_CA_FILE`. You can also grant admin access through an AD group. [Configuration examples](.env.example)
 
-### 3. Generate secrets and start Auth
+### 3. Load the release images, generate secrets and start Auth
 
 ```sh
+sh scripts/load-images.sh
 docker compose run --rm --no-deps setup
 ```
 
 Save the bind account password as a single line in `secrets/ldap-password` using a trusted editor. The setup command creates a restricted directory. Use an elevated editor if needed and set the password file permissions to `0600`.
 
 ```sh
-docker compose up -d --build --wait
+docker compose up -d --no-build --wait
 docker compose ps -a
 ```
 
-Look for `auth`, `db`, and `redis` to be healthy, `caddy` to be running, and `migrate` to have exited with code `0`. The first build can take several minutes. [Startup troubleshooting](docs/operations.md#troubleshooting)
+Look for `auth`, `db`, and `redis` to be healthy, `caddy` to be running, and `migrate` to have exited with code `0`. The first start downloads the pinned database, cache and proxy images. [Startup troubleshooting](docs/operations.md#troubleshooting)
 
 ### 4. Enroll your first administrator
 
@@ -76,6 +77,10 @@ From your management network, open `https://auth.example.com/admin` and sign in 
 In **Applications**, register a client with the exact redirect URI supplied by your app. Give the app the issuer URL, client ID, and client secret. Configure **authorization code with PKCE (S256)** and complete a test sign-in.
 
 For this example, the issuer is `https://auth.example.com` and discovery is at `https://auth.example.com/.well-known/openid-configuration`.
+
+## Receive updates
+
+Choose **Watch → Custom → Releases** on the public repository. Each release supplies the same versioned application and migration images to every operator. Keep your issuer, credentials, keys and data private to your installation. [Upgrade an existing instance](docs/operations.md#upgrade-or-roll-back)
 
 ## More guides
 

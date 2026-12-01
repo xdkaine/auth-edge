@@ -19,7 +19,7 @@ const clientOrigin = 'https://client.localhost:' + port;
 const redirect = clientOrigin + '/oidc/callback';
 const clientId = 'acceptance';
 const config = join(state, 'test.env');
-const args = ['compose', '-p', project, '--env-file', config, '-f', 'compose.yaml', '-f', 'tests/compose.acceptance.yaml'];
+const args = ['compose', '-p', project, '--env-file', config, '-f', 'compose.yaml', '-f', 'compose.build.yaml', '-f', 'tests/compose.acceptance.yaml'];
 
 const dockerEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(?:AUTH_|LDAP_|OIDC_|COMPOSE_)/i.test(key)));
 
@@ -241,7 +241,17 @@ async function main() {
     if (!existing) {
       const settings = readFileSync(config, 'utf8').split('\n').filter(line => !line.startsWith('OIDC_'));
       writeFileSync(config, settings.join('\n'));
+      // Reuse only the keys created by this disposable fixture. The orchestrated
+      // container gets its original identity through its environment, with no secret mounts.
+      const fixture = JSON.parse(compose('run', '--rm', '--no-deps', '--entrypoint', 'node', 'setup', '-e',
+        "const fs=require('node:fs');const read=n=>fs.readFileSync('/setup/secrets/'+n,'utf8').trim();console.log(JSON.stringify({...JSON.parse(read('auth-keys.json')),DATABASE_URL:'postgresql://auth_runtime:'+read('runtime-db-password')+'@db:5432/auth',REDIS_URL:'redis://redis:6379',LDAP_BIND_PASSWORD:read('ldap-password')}));"));
+      writeFileSync(join(state, 'orchestrator.env'),
+        Object.entries(fixture).map(([k,v]) => k + "='" + v + "'").join('\n') + '\n', { mode: 0o600 });
+      args.push('-f', 'tests/compose.environment.yaml');
       compose('up', '-d', '--wait', '--no-deps', '--force-recreate', 'auth');
+      const processIdentity = compose('exec', '-T', 'auth', 'node', '-e',
+        "console.log(process.getuid(),require('node:fs').existsSync('/run/secrets/auth_keys'))").trim();
+      assert.equal(processIdentity, '1001 false');
       await context.clearCookies();
       const verifier = randomBytes(48).toString('base64url');
       const state = randomBytes(20).toString('hex');

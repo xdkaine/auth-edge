@@ -1,0 +1,13 @@
+services:
+  auth:
+    build:
+      context: .
+      target: app
+      args:
+        REVISION: ${GITHUB_SHA:-local}
+  migrate:
+    build:
+      context: .
+      target: migration
+      args:
+        REVISION: ${GITHUB_SHA:-local}

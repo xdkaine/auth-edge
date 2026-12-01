@@ -1,0 +1,19 @@
+services:
+  setup:
+    environment:
+      AUTH_ENABLED_PROVIDERS: oidc
+  auth:
+    environment:
+      AUTH_ENABLED_PROVIDERS: oidc
+      AUTH_UPSTREAM_ISSUER: ${AUTH_UPSTREAM_ISSUER:?Set the exact upstream issuer}
+      AUTH_UPSTREAM_CLIENT_ID: ${AUTH_UPSTREAM_CLIENT_ID:?Set the upstream web client ID}
+      AUTH_UPSTREAM_LABEL: ${AUTH_UPSTREAM_LABEL:-identity provider}
+      AUTH_UPSTREAM_REQUIRED_ACR: ${AUTH_UPSTREAM_REQUIRED_ACR:-}
+      AUTH_UPSTREAM_TRUST_EMAIL: ${AUTH_UPSTREAM_TRUST_EMAIL:-false}
+      NODE_EXTRA_CA_CERTS: ${AUTH_UPSTREAM_CA_FILE:-}
+    secrets: !override [runtime_db_password, auth_keys, upstream_client_secret]
+    healthcheck:
+      test: [CMD-SHELL, "wget -q -T 10 -O - http://127.0.0.1:3003/healthz | grep -qF '\"authenticationAuthority\":\"oidc\"'"]
+secrets:
+  upstream_client_secret:
+    file: ${AUTH_INSTANCE_DIR:-.}/secrets/upstream-client-secret

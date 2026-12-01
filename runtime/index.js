@@ -56,6 +56,8 @@ const interactionHeaders = (extra = {}) => (0, render_1.interactionHtmlHeaders)(
 // Assigned during main() startup before any request is served.
 let provider;
 const redis = (0, redis_1.createClient)({ url: config.redisUrl });
+const federation = require('../lib/upstream-oidc.cjs');
+const upstream = config.upstream && federation.createUpstream(config.upstream, config.issuer, redis);
 const mfa = new mfa_1.MfaService(config, redis);
 const {WindowsAuth}=require('./windows-auth');
 const windows=new WindowsAuth(config,redis,{
@@ -69,7 +71,7 @@ const windows=new WindowsAuth(config,redis,{
  adEnabled:async clientId=>(await availableMethodsForClient(clientId)).includes('ad')
 });
 const forceWindowsMfa=details=>String(details.params.acr_values||'').split(' ').includes('urn:home:assurance:mfa');
-async function sessionAssurance(accountId,uid,clientId,proof){return await mfa.validateOidc(accountId,uid) || await windows.validate(accountId,uid,clientId,proof);}
+async function sessionAssurance(accountId,uid,clientId,proof){if (upstream) return upstream.validate(accountId,uid); return await mfa.validateOidc(accountId,uid) || await windows.validate(accountId,uid,clientId,proof);}
 async function finishWindows(req,res,details,identity,current){
  const clientId=String(details.params.client_id||'');const amr=['ad','kerberos'];
  if(!await enforceApplicationAccess(req,res,current.accountId,clientId,amr))return;
@@ -321,7 +323,7 @@ async function handleInteractionGet(req, res, uid) {
             cancelUrl: '/',
             turnstileSiteKey: config.turnstileSiteKey,
             deviceEvidenceEnabled: false,
-            enabledProviders,
+            enabledProviders, upstreamLabel: config.upstream?.label,
             passkeySignIn: config.mfa?.required === true,
         });
         const device = resolveDeviceCookie(req);
@@ -1324,6 +1326,7 @@ async function main() {
         redis,
         createAdapter: (name) => new adapter_1.RedisAdapter(name, redis),
         checkApplicationAccess,
+        checkUpstream: upstream?.validate,
         checkMfa: (accountId, uid, proof) => mfa.validateOidc(accountId, uid, proof),
         checkWindows: (accountId,uid,clientId,proof)=>windows.validate(accountId,uid,clientId,proof),
         verifiedSubject: broker_identity_1.providerSubjectForAccount,
@@ -1511,7 +1514,7 @@ async function main() {
                 return;
             if (path === '/healthz') {
                 res.writeHead(200, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({ ok: true, revision: process.env.APP_REVISION ?? "local", mfaEnforced: config.mfa?.required === true }));
+                res.end(JSON.stringify({ ok: true, revision: process.env.APP_REVISION ?? "local", mfaEnforced: !upstream && config.mfa?.required === true, ...(upstream ? {authenticationAuthority:'oidc'} : {}) }));
                 return;
             }
             if ((req.method === 'GET' || req.method === 'HEAD') && path === '/') {
@@ -1654,6 +1657,35 @@ async function main() {
             const brandingMatch = internal_branding_1.INTERNAL_BRANDING_PATH_PATTERN.exec(path);
             if (brandingMatch) {
                 await (0, internal_branding_1.handleInternalBrandingRequest)(req, res, brandingMatch[1] ?? '', config);
+                return;
+            }
+            const upstreamRoute = /^\/interaction\/([A-Za-z0-9_-]+)\/provider\/oidc(?:\/(finish))?$/.exec(path);
+            if (path === federation.callbackPath || upstreamRoute) {
+                if (!upstream) { res.writeHead(404).end(); return; }
+                if (req.method !== 'GET') { res.writeHead(405,{Allow:'GET'}).end(); return; }
+                try {
+                    if (path === federation.callbackPath) await upstream.callbackResponse(res,url);
+                    else {
+                        const details = await provider.interactionDetails(req,res);
+                        const clientId = details.params.client_id;
+                        if (details.uid !== upstreamRoute[1] || details.prompt.name !== 'login' ||
+                            !(await availableMethodsForClient(clientId)).includes('oidc')) throw new Error('Unavailable interaction');
+                        if (!upstreamRoute[2]) await upstream.start(res,details);
+                        else {
+                            const identity = await upstream.finish(details,url.searchParams.get('ticket'));
+                            const accountId = await broker_identity_1.resolveOrCreateBrokerAccount(identity);
+                            if (!await enforceApplicationAccess(req,res,accountId,clientId,['oidc'])) return;
+                            await storeClaims(accountId,undefined,undefined,{name:identity.displayName,email:identity.email,emailVerified:identity.emailVerified});
+                            await captureSignInContext({accountId,clientId,interactionUid:details.uid,form:{},req});
+                            await auditLogin({username:accountId,success:true,outcome:'success',method:'oidc',clientId,
+                                ip:httputil_1.clientIp(req,{trustForwardedHeaders:config.trustProxyHeaders}),userAgent:req.headers['user-agent']});
+                            await provider.interactionFinished(req,res,{login:{accountId,amr:['oidc']},meta:{upstreamReceipt:await upstream.receipt(accountId)}},{mergeWithLastSubmission:true});
+                        }
+                    }
+                } catch {
+                    res.writeHead(400,{'Content-Type':'text/html; charset=utf-8',...interactionHeaders(),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});
+                    res.end(await renderErrorPage('Upstream sign-in could not be completed. Return to the application and try again.'));
+                }
                 return;
             }
             const externalCallbackMatch = /^\/interaction\/provider\/(steam|discord)\/callback$/u.exec(path);

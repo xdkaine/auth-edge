@@ -21,7 +21,7 @@ exports.CLAIM_TTL_SECONDS = require('./signin-lifetime.cjs').SIGNIN_SECONDS; // 
 function claimsKey(accountId) {
     return `authsvc:claims:${accountId.toLowerCase()}`;
 }
-function providerInteractionPolicy(allowedMethods, requiredMfa, checkMfa, checkWindows, checkSession) {
+function providerInteractionPolicy(allowedMethods, requiredMfa, checkMfa, checkWindows, checkSession, checkUpstream) {
     const policy = oidc_provider_1.interactionPolicy.base();
     const loginPrompt = policy.get('login');
     if (!loginPrompt)
@@ -39,7 +39,16 @@ function providerInteractionPolicy(allowedMethods, requiredMfa, checkMfa, checkW
             ? oidc_provider_1.interactionPolicy.Check.NO_NEED_TO_PROMPT
             : oidc_provider_1.interactionPolicy.Check.REQUEST_PROMPT;
     }));
-    if (requiredMfa)
+    if (checkUpstream) {
+        loginPrompt.checks.add(new oidc_provider_1.interactionPolicy.Check('upstream_authentication', 'Sign in with the configured identity provider', async ctx => {
+            if (String(ctx.oidc.params?.acr_values || '').split(' ').includes('urn:home:assurance:mfa'))
+                throw new oidc_provider_1.errors.AccessDenied('This client requires native MFA');
+            const session = ctx.oidc.session;
+            if (!session?.accountId) return oidc_provider_1.interactionPolicy.Check.NO_NEED_TO_PROMPT;
+            return await verifiedUpstream(ctx, session, session.accountId, checkUpstream)
+                ? oidc_provider_1.interactionPolicy.Check.NO_NEED_TO_PROMPT : oidc_provider_1.interactionPolicy.Check.REQUEST_PROMPT;
+        }));
+    } else if (requiredMfa)
         loginPrompt.checks.add(new oidc_provider_1.interactionPolicy.Check('mfa_required', 'Multi-factor authentication is required', async (ctx) => {
             const oidc = ctx?.oidc;
             if (typeof oidc?.session?.accountId !== 'string')
@@ -49,6 +58,12 @@ function providerInteractionPolicy(allowedMethods, requiredMfa, checkMfa, checkW
         }));
     if(checkSession)loginPrompt.checks.add(new oidc_provider_1.interactionPolicy.Check('recent_signin_expired','Your sign-in must be verified again',checkSession));
     return policy;
+}
+async function verifiedUpstream(ctx, session, accountId, check) {
+    if (session?.accountId !== accountId || !session.amr?.includes('oidc')) return false;
+    const result = ctx?.oidc?.result;
+    const proof = result?.login?.accountId === accountId ? result.meta?.upstreamReceipt : undefined;
+    return check(accountId,session.uid,proof);
 }
 function windowsProof(ctx,accountId){const result=ctx?.oidc?.result;return result?.login?.accountId===accountId?result.meta?.windowsReceipt:undefined;}
 function loginProof(ctx, accountId) {
@@ -156,7 +171,7 @@ jwks) {
             backchannelLogout: { enabled: true },
         },
         interactions: {
-            policy: providerInteractionPolicy(config.enabledProviders ?? ['ad'], config.mfa?.required === true, deps.checkMfa, deps.checkWindows,ctx=>require('./session-controls.cjs').policyCheck(ctx,deps.redis,config)),
+            policy: providerInteractionPolicy(config.enabledProviders ?? ['ad'], config.mfa?.required === true, deps.checkMfa, deps.checkWindows,ctx=>require('./session-controls.cjs').policyCheck(ctx,deps.redis,config),deps.checkUpstream),
         },
         pkce: {
             required: (_ctx, client) => !(client?.clientId && legacyConfidentialClients.has(client.clientId) && (client.clientAuthMethod === 'client_secret_basic' || (client.clientAuthMethod === 'client_secret_post' && (process.env.AUTH_OIDC_CLIENT_SECRET_POST_CLIENTS ?? '').split(',').includes(client.clientId)))),
@@ -194,7 +209,10 @@ jwks) {
             const methods = providerSession?.accountId === id && Array.isArray(providerSession.amr)
                 ? providerSession.amr.filter((method) => typeof method === 'string') : [];
             const checkAccess = async (interactiveLookup = false) => {
-                if (!interactiveLookup && config.mfa?.required && (providerSession?.accountId !== id || !((deps.checkMfa && await deps.checkMfa(id, providerSession?.uid, loginProof(ctx, id))) || (deps.checkWindows && methods.includes('kerberos') && await deps.checkWindows(id,providerSession?.uid,clientId,windowsProof(ctx,id))))))
+                if (!interactiveLookup && config.upstream) {
+                    if (!deps.checkUpstream || !await verifiedUpstream(ctx,providerSession,id,deps.checkUpstream))
+                        throw new oidc_provider_1.errors.AccessDenied('Verified upstream authentication is required');
+                } else if (!interactiveLookup && config.mfa?.required && (providerSession?.accountId !== id || !((deps.checkMfa && await deps.checkMfa(id, providerSession?.uid, loginProof(ctx, id))) || (deps.checkWindows && methods.includes('kerberos') && await deps.checkWindows(id,providerSession?.uid,clientId,windowsProof(ctx,id))))))
                     throw new oidc_provider_1.errors.AccessDenied('Multi-factor authentication is required');
                 if (!deps.checkApplicationAccess)
                     return { allowed: true, restricted: false, groups: [] };

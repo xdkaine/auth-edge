@@ -23,7 +23,7 @@ const args = ['compose', '-p', project, '--env-file', config, '-f', 'compose.yam
 const previousRelease = process.env.AUTH_TEST_AD_PREVIOUS_RELEASE;
 const previousDir = resolve(process.env.AUTH_TEST_AD_PREVIOUS_DIR || '.previous-ad');
 if (previousRelease) {
-  assert.equal(previousRelease, '0.1.0-rc.4');
+  assert.ok(['0.1.0-rc.4','0.1.0-rc.6'].includes(previousRelease));
   assert.equal(readFileSync(join(previousDir, 'VERSION'), 'utf8').trim(), previousRelease);
 }
 
@@ -126,7 +126,7 @@ async function main() {
 
   const role = compose('exec', '-T', 'db', 'psql', '-U', 'auth_owner', '-d', 'auth', '-Atc',
     "SELECT has_schema_privilege('auth_runtime','public','CREATE'),has_table_privilege('auth_runtime','\"AuditLog\"','DELETE'),(SELECT count(*) FROM \"_prisma_migrations\" WHERE finished_at IS NOT NULL)");
-  assert.equal(role.trim(), previousRelease ? 'f|f|12' : 'f|f|13');
+  assert.equal(role.trim(), previousRelease === '0.1.0-rc.4' ? 'f|f|12' : 'f|f|13');
   console.log('Migrations applied with runtime DDL and audit deletion denied');
 
   const transaction = compose('exec', '-T', 'auth', 'node', 'scripts/run.mjs', '-e',

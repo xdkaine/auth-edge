@@ -6,3 +6,7 @@ https://books.example.test:{$TEST_PORT} {
     tls internal
     reverse_proxy bookstack:80
 }
+https://idp.example.test:{$TEST_PORT} {
+    tls internal
+    reverse_proxy keycloak:8080
+}

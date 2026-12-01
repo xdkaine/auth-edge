@@ -157,6 +157,9 @@ function showsPasskey(context) {
 function loginFormMarkup(uid, siteKey, context) {
     const describedBy = context.errorMessage ? ' aria-describedby="sign-in-error"' : '';
     const providers = context.enabledProviders ?? ['ad'];
+    if (providers.includes('oidc')) {
+        return `<a class="provider-option" href="/interaction/${escapeHtml(uid)}/provider/oidc">Continue with ${escapeHtml(context.upstreamLabel || 'identity provider')}</a>`;
+    }
     if (context.enabledProviders?.includes('local')) {
         return require('../lib/local-pages.cjs').signIn('/interaction/' + escapeHtml(uid) + '/passkey');
     }

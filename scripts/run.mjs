@@ -1,6 +1,7 @@
 import { readSecret, databaseUrl } from './instance-files.mjs';
 
-const local = process.env.AUTH_ENABLED_PROVIDERS === 'local';
+const upstream = process.env.AUTH_ENABLED_PROVIDERS === 'oidc';
+const directory = !upstream && process.env.AUTH_ENABLED_PROVIDERS !== 'local';
 const source = process.env.AUTH_CONFIG_SOURCE || 'files';
 const names = ['AUTH_JWKS', 'AUTH_COOKIE_KEYS', 'AUTH_MFA_ENCRYPTION_KEY', 'AUTH_CLIENT_SECRET_ENC_KEY'];
 if (source === 'files') {
@@ -13,10 +14,12 @@ if (source === 'files') {
     process.env[name] = keys[name];
   }
   process.env.DATABASE_URL = databaseUrl('auth_runtime', readSecret('runtime_db_password'));
-  if (!local) process.env.LDAP_BIND_PASSWORD = readSecret('ldap_password');
+  if (upstream) process.env.AUTH_UPSTREAM_CLIENT_SECRET = readSecret('upstream_client_secret');
+  if (directory) process.env.LDAP_BIND_PASSWORD = readSecret('ldap_password');
 } else if (source === 'environment') {
   const required = [...names, 'DATABASE_URL', 'REDIS_URL'];
-  if (!local) required.push('LDAP_BIND_PASSWORD');
+  if (upstream) required.push('AUTH_UPSTREAM_CLIENT_SECRET');
+  if (directory) required.push('LDAP_BIND_PASSWORD');
   if (process.env.OIDC_CLIENT_ID) required.push('OIDC_CLIENT_SECRET');
   for (const name of required) {
     if (!process.env[name]?.trim()) throw new Error('Missing instance setting ' + name);

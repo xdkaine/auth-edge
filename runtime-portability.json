@@ -52,16 +52,16 @@
     "reason": "Show only configured evidence providers and monitoring clients."
   },
   "application-access.js": {
-    "reason": "Support operator-selected application role namespaces and retain stored policy compatibility. Support passkey-only local identities alongside the AD installation mode.",
-    "sha256": "1a20a87038843036a242b82ea0c6d9b212016ada888c1dfa99e7e07c8cd94256"
+    "reason": "Support operator-selected application role namespaces and retain stored policy compatibility. Support passkey-only local identities alongside the AD installation mode. Support operator-configured upstream OIDC sign-in.",
+    "sha256": "30d67404d128fdae0d1d90eaefa81685bdb67531542cbd5529a17688cc764a5c"
   },
   "branding.js": {
     "sha256": "fae60db35f8e7d76aa9f277a0f22cc1623dfedc0de69c664e5fe76f284765eb8",
     "reason": "Use the configured instance name on operator and end-user surfaces."
   },
   "config.js": {
-    "reason": "Load optional bootstrap clients from explicit operator configuration. Support passkey-only local identities alongside the AD installation mode.",
-    "sha256": "067c3c720b657f61d334946cf0d11e15ec0142b869eb89d67614adeb6cc3cf06"
+    "reason": "Load optional bootstrap clients from explicit operator configuration. Support passkey-only local identities alongside the AD installation mode. Support operator-configured upstream OIDC sign-in.",
+    "sha256": "c8698fe1c4c782f6a3a5119d6001d323c28397ec9775052ee500fb727553a791"
   },
   "db.js": {
     "sha256": "02fa8d0ac5087fe34709a616f502a2dfbaaf750c90d03702407dd2b784099202",
@@ -76,8 +76,8 @@
     "reason": "Load operator-defined private directory entries and apply verified audience visibility."
   },
   "index.js": {
-    "reason": "Select the configured public or private directory, remove installation-specific defaults, and use the instance name. Support passkey-only local identities alongside the AD installation mode.",
-    "sha256": "2ed3284d857bb642e1e151d5123a0ecda7ace64e3383a555acec3a1e131f7edd"
+    "reason": "Select the configured public or private directory, remove installation-specific defaults, and use the instance name. Support passkey-only local identities alongside the AD installation mode. Support operator-configured upstream OIDC sign-in.",
+    "sha256": "58045eded5aac91184deff7856d9352f0db66596ece51e025e4428072095b289"
   },
   "mail-app-passwords.js": {
     "sha256": "6591e46717a7ac6d2152729c937e721bf18b4643603dc789da90d2b667c54c3c",
@@ -104,8 +104,8 @@
     "reason": "Use the configured instance name on operator and end-user surfaces."
   },
   "provider-options.js": {
-    "sha256": "6916051092101db0162122c31bda0cd46639a14f27328f1b479cd87643c8c41d",
-    "reason": "Only publish a static client when its ID and callback are configured."
+    "sha256": "3f0481bee413453f398c54dc334df26dac0c113b9b8eadcb2f3c195ca3277d98",
+    "reason": "Only publish a static client when its ID and callback are configured. Support operator-configured upstream OIDC sign-in."
   },
   "public-ui.js": {
     "sha256": "9ae2ef25dc719c9b0b4c36d922a2443e255429bd077fba5f1be3950e6e0f564a",
@@ -116,8 +116,8 @@
     "reason": "Use the configured instance name on operator and end-user surfaces."
   },
   "render.js": {
-    "reason": "Use the configured instance name on operator and end-user surfaces. Support passkey-only local identities alongside the AD installation mode.",
-    "sha256": "e5170f6d1ba1b523ad020ed68a1c2d74720c23c3a155522b62e15b098a8d6d6c"
+    "reason": "Use the configured instance name on operator and end-user surfaces. Support passkey-only local identities alongside the AD installation mode. Support operator-configured upstream OIDC sign-in.",
+    "sha256": "55fee9a974c81e2a45560a15493e3ab673f71140017b627f1e1e8d09e5781a72"
   },
   "session-controls-ui.cjs": {
     "sha256": "19599ad4b8841e50c83406c93fe43af449e7901921b688517249f8d50f8536bf",
@@ -142,5 +142,9 @@
   "passkey-ui.js": {
     "reason": "Support passkey-only local identities alongside the AD installation mode.",
     "sha256": "11aa12b1ce42be312edc343f44f55f723e21721c4329bbcc789a1ce80bd0c3e9"
+  },
+  "session-controls.cjs": {
+    "reason": "Support operator-configured upstream OIDC sign-in.",
+    "sha256": "68fb72d1ba41e8a86c26c38ca9f2cd774d88f2f293075ad4d8f23b8e8b4e2cca"
   }
 }

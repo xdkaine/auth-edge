@@ -31,22 +31,18 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - uses: actions/checkout@v5
         with:
-          ref: 7ea3363907bb9092e2d6d860ca7e5d07404fcf8a
-          path: .previous-ad
+          ref: 8e03ef0a57d5f91d87989009af1388f015cbe94b
+          path: .previous-release
           persist-credentials: false
-      - run: sh .previous-ad/scripts/load-images.sh
+      - run: sh .previous-release/scripts/load-images.sh
       - run: node tests/acceptance.mjs
         env:
-          AUTH_TEST_AD_PREVIOUS_RELEASE: 0.1.0-rc.4
-      - uses: actions/checkout@v5
-        with:
-          ref: 3c4afa7746ea573be122fa4c1c90659fdddd0d4f
-          path: .previous-local
-          persist-credentials: false
-      - run: sh .previous-local/scripts/load-images.sh
+          AUTH_TEST_AD_PREVIOUS_RELEASE: 0.1.0-rc.6
+          AUTH_TEST_AD_PREVIOUS_DIR: .previous-release
       - run: node tests/local-bookstack.mjs
         env:
-          AUTH_TEST_PREVIOUS_RELEASE: 0.1.0-rc.5
+          AUTH_TEST_PREVIOUS_RELEASE: 0.1.0-rc.6
+          AUTH_TEST_PREVIOUS_DIR: .previous-release
 
       - name: Test upstream Keycloak with BookStack
         run: node tests/local-bookstack.mjs --upstream

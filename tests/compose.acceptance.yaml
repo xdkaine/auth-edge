@@ -1,0 +1,35 @@
+services:
+  directory:
+    image: auth-service-acceptance-directory:local
+    build:
+      context: ./tests/directory
+    hostname: dc
+    domainname: lab.example.test
+    volumes:
+      - ${AUTH_INSTANCE_DIR}/secrets:/fixtures:ro
+      - ${AUTH_INSTANCE_DIR}/config:/config
+    networks:
+      fixtures:
+        aliases: [dc.lab.example.test]
+    healthcheck:
+      test: ["CMD-SHELL", "LDAPTLS_CACERT=/config/directory-ca.pem ldapsearch -x -H ldaps://dc.lab.example.test:636 -s base -b '' '(objectClass=*)' defaultNamingContext | grep -q 'DC=lab,DC=example,DC=test'"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+      start_period: 90s
+  auth:
+    depends_on:
+      directory:
+        condition: service_healthy
+    environment:
+      AUTH_ISSUER: https://auth.localhost:${AUTH_TEST_PORT:-18443}
+    networks: [frontend, stores, fixtures]
+  caddy:
+    ports: !override ["127.0.0.1:${AUTH_TEST_PORT:-18443}:443"]
+    volumes:
+      - ./tests/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile.routes:/etc/caddy/product.Caddyfile:ro
+
+networks:
+  fixtures:
+    internal: true

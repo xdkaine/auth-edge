@@ -1,0 +1,16 @@
+*
+!package.json
+!package-lock.json
+!prisma.config.ts
+!prisma/
+!prisma/**
+!lib/
+!lib/**
+!runtime/
+!lib/
+!lib/**
+!runtime/**
+!runtime-baseline.json
+!runtime-portability.json
+!scripts/
+!scripts/**

@@ -1,0 +1,9 @@
+https://auth.localhost {
+    tls internal
+    import /etc/caddy/product.Caddyfile
+}
+
+https://client.localhost {
+    tls internal
+    respond "Test relying party received the callback."
+}

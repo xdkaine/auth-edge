@@ -1,0 +1,13 @@
+    @internal path /internal /internal/* /healthz
+    respond @internal 404
+
+    @externalAdmin {
+        path /admin /admin/*
+        not remote_ip {$AUTH_ADMIN_CIDRS:127.0.0.1/32 ::1/128}
+    }
+    respond @externalAdmin 403
+
+    reverse_proxy auth:3003 {
+        header_up -X-Auth-Directory-Audience
+        header_up -X-Auth-Local-Verification
+    }

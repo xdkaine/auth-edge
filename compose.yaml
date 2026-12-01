@@ -1,0 +1,140 @@
+services:
+  setup:
+    profiles: [tools]
+    image: node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+    network_mode: none
+    entrypoint: ["node", "/setup/scripts/setup.mjs"]
+    volumes:
+      - ./scripts:/setup/scripts:ro
+      - ${AUTH_INSTANCE_DIR:-.}/secrets:/setup/secrets
+
+  db:
+    image: postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: auth
+      POSTGRES_USER: auth_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [stores]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U auth_owner -d auth"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    networks: [stores]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+
+  migrate:
+    image: auth-edge-migrate:0.1.0-rc.3
+    build:
+      context: .
+      target: migration
+    depends_on:
+      db:
+        condition: service_healthy
+    secrets: [postgres_password, runtime_db_password]
+    networks: [stores]
+
+  auth:
+    image: auth-edge:0.1.0-rc.3
+    build:
+      context: .
+      target: app
+    init: true
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    env_file: ${AUTH_FEATURE_ENV_FILE:-./defaults/features.env}
+    environment:
+      AUTH_DISPLAY_NAME: ${AUTH_DISPLAY_NAME:-Auth Edge}
+      AUTH_ISSUER: https://${AUTH_HOST:?Set AUTH_HOST in .env}
+      AUTH_ENABLED_PROVIDERS: ad
+      AUTH_MFA_REQUIRED: "true"
+      AUTH_MFA_ALLOW_TOTP: ${AUTH_MFA_ALLOW_TOTP:-false}
+      AUTH_TRUST_PROXY_HEADERS: "true"
+      AUTH_TURNSTILE_ENABLED: ${AUTH_TURNSTILE_ENABLED:-false}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      LDAP_URL: ${LDAP_URL:-}
+      LDAP_DOMAIN: ${LDAP_DOMAIN:-}
+      LDAP_SEARCH_BASE: ${LDAP_SEARCH_BASE:-}
+      LDAP_BIND_DN: ${LDAP_BIND_DN:-}
+      NODE_EXTRA_CA_CERTS: ${LDAP_CA_FILE:-}
+      AUTH_ADMIN_USERNAMES: ${AUTH_ADMIN_USERNAMES:-}
+      AUTH_ADMIN_GROUPS: ${AUTH_ADMIN_GROUPS:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_REDIRECT_URIS: ${OIDC_REDIRECT_URIS:-}
+      OIDC_POST_LOGOUT_URIS: ${OIDC_POST_LOGOUT_URIS:-}
+    secrets: [runtime_db_password, auth_keys, ldap_password]
+    volumes:
+      - ${AUTH_INSTANCE_DIR:-.}/config:/etc/auth/config:ro
+    networks: [frontend, stores]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          response=$$(wget -q -T 10 -O - http://127.0.0.1:3003/healthz) &&
+          printf '%s\n' "$$response" | grep -qF '"ok":true' &&
+          printf '%s\n' "$$response" | grep -qF '"mfaEnforced":true'
+      interval: 20s
+      timeout: 20s
+      retries: 20
+      start_period: 8m
+      start_interval: 20s
+
+  caddy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    depends_on:
+      auth:
+        condition: service_healthy
+    environment:
+      AUTH_HOST: ${AUTH_HOST:?Set AUTH_HOST in .env}
+      AUTH_ADMIN_CIDRS: ${AUTH_ADMIN_CIDRS:-127.0.0.1/32 ::1/128}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile.routes:/etc/caddy/product.Caddyfile:ro
+      - tls-data:/data
+      - tls-config:/config
+    networks: [frontend]
+
+networks:
+  frontend:
+  stores:
+    internal: true
+
+volumes:
+  db-data:
+  redis-data:
+  tls-data:
+  tls-config:
+
+secrets:
+  postgres_password:
+    file: ${AUTH_INSTANCE_DIR:-.}/secrets/postgres-password
+  runtime_db_password:
+    file: ${AUTH_INSTANCE_DIR:-.}/secrets/runtime-db-password
+  auth_keys:
+    file: ${AUTH_INSTANCE_DIR:-.}/secrets/auth-keys.json
+  ldap_password:
+    file: ${AUTH_INSTANCE_DIR:-.}/secrets/ldap-password

@@ -1,0 +1,134 @@
+{
+  "account-passkeys-ui.cjs": {
+    "sha256": "2a3cc936230f831336645d49357b0c1a2ba973a22231135240218e2cd9eab22b",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "account-passkeys.cjs": {
+    "sha256": "b15c5c8c94d50b61eca634fe50df69eb6ac0ae0080289971d0c624e279bc85ec",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "account-password.js": {
+    "sha256": "1b5a0a3944864069a3111c4c8097943c57e56449f62a42e29d554363f35974e2",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "account-signin-ui.cjs": {
+    "sha256": "a2cfa020719d6713fea7fc7edb0ddb7a8be9f37733c6aa5979970450df0b66ed",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "account-ui.js": {
+    "sha256": "e622c9292a6c1299795a91855fe7fcb43cc8ff6e9b70bd52b1a041fb3be256e4",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "admin-api.js": {
+    "sha256": "be2143a5ef87fef442688c555c0bb830d202d0b49b874b83afef776ab8f51c13",
+    "reason": "Keep the relying-party selector empty until a client is configured or registered."
+  },
+  "admin-experience.cjs": {
+    "sha256": "1c3962875ce702dd2f38899b89d911f10be5745a8a7749c18708b50e355655bb",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "admin-operations.cjs": {
+    "sha256": "d861bf9718b83fc4d1319baab70ede86ddad754619fd9ed07e450de2e7d295f4",
+    "reason": "Use operator-supplied SMTP, issuer and alert branding."
+  },
+  "admin-people-apps-ui.cjs": {
+    "sha256": "bfdf766488513a7b40fa781c695031f07b13567f365efc883e3a2fc7575d6ce5",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "admin-static.js": {
+    "sha256": "d4989fed8244bcde842ef6e04462a40e80d507b0fd29a6b4dc95ffcc92b8cddc",
+    "reason": "Use the instance name and accept an operator-selected role namespace."
+  },
+  "admin-usability-ui.cjs": {
+    "sha256": "1a5838c560f4c54a6b0498f33170b1ce04e4ffc7fa226c6f5d52282754ef6ed2",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "admin-visibility-ui.cjs": {
+    "sha256": "8ed03f60c8bc1449366a167cbcc4b8597a548797922d202e788dcc4a7342737d",
+    "reason": "Display external evidence panels only when an operator configures the provider."
+  },
+  "admin-visibility.cjs": {
+    "sha256": "603ab20fe76bfb5f39d59d7c4ec1953bbe96fba9af5bb305e5532b567aa299b1",
+    "reason": "Show only configured evidence providers and monitoring clients."
+  },
+  "application-access.js": {
+    "sha256": "2457ac77ec96f2822cfc8a425c060bd3cdc6f4da562ab46c1990387225330092",
+    "reason": "Support operator-selected application role namespaces and retain stored policy compatibility."
+  },
+  "branding.js": {
+    "sha256": "fae60db35f8e7d76aa9f277a0f22cc1623dfedc0de69c664e5fe76f284765eb8",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "config.js": {
+    "sha256": "a3ae063eac367c98d7b82ce3d0d9df4e9d66d97a24c396b7acf33ba737b3dcec",
+    "reason": "Load optional bootstrap clients from explicit operator configuration."
+  },
+  "db.js": {
+    "sha256": "02fa8d0ac5087fe34709a616f502a2dfbaaf750c90d03702407dd2b784099202",
+    "reason": "Give interactive database operations a bounded budget for cold enrollment on slower self-hosted systems."
+  },
+  "deployment-check.js": {
+    "sha256": "8aa95264c4988fda5a93fc69f411c7e4126f096d5cf7d83cda34d39d128f1db9",
+    "reason": "Verify an explicitly selected operator without logging the account name."
+  },
+  "edge-directory.js": {
+    "sha256": "83ef8bb03991eccd576268f85741f8fbb7f1124b29184658d493a8537bac569f",
+    "reason": "Load operator-defined private directory entries and apply verified audience visibility."
+  },
+  "index.js": {
+    "sha256": "5fb84524a5b330caab5dd50d24ebba4ee068dd5685bc4dea87a3a72a5b13b479",
+    "reason": "Select the configured public or private directory, remove installation-specific defaults, and use the instance name."
+  },
+  "mail-app-passwords.js": {
+    "sha256": "6591e46717a7ac6d2152729c937e721bf18b4643603dc789da90d2b667c54c3c",
+    "reason": "Use configured mail hosts, application groups and instance branding."
+  },
+  "mfa-crypto.js": {
+    "sha256": "376a7511492acc7d71db0dd376d71a0f1247f79882d735d80706e07f6fccb10c",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "mfa-ui.js": {
+    "sha256": "fbc25c23b3dce751e2944baae5bc66331bde2269819f17106087378b3312a13c",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "mfa.js": {
+    "sha256": "9b552d45fb8cf07e0d10e19f5d07a21c39514405680a9a69111084bb7ecd3383",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "phone-push.js": {
+    "sha256": "691932c67a1f9beed20e7ecf04f1591994a3c4ef67d2c0dc0847652ab462f308",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "phone-ui.js": {
+    "sha256": "7bbda534d28e17b413ad0c3872ad4b3fd675cf90e15e962bdc074af850b2ff6e",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "provider-options.js": {
+    "sha256": "6916051092101db0162122c31bda0cd46639a14f27328f1b479cd87643c8c41d",
+    "reason": "Only publish a static client when its ID and callback are configured."
+  },
+  "public-ui.js": {
+    "sha256": "9ae2ef25dc719c9b0b4c36d922a2443e255429bd077fba5f1be3950e6e0f564a",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "qr-signin-ui.cjs": {
+    "sha256": "d111051a557e604b4e1db18cdfd6c9c6fdb76387b9a5c588c55791827bc26b8d",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "render.js": {
+    "sha256": "ec7c10a2c02c4d467bcd3449bf42484145d6b6e81050c212d8bf5200c9115154",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "session-controls-ui.cjs": {
+    "sha256": "19599ad4b8841e50c83406c93fe43af449e7901921b688517249f8d50f8536bf",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "session-policy-core.cjs": {
+    "sha256": "4bc8cec3d4e24b6d5322643a20de9231853ca59cc95f58b4f06236a30f8f80ab",
+    "reason": "Use the configured instance name on operator and end-user surfaces."
+  },
+  "windows-auth.js": {
+    "sha256": "511f5e53796df10dfdb94d5ecdc962a6545dec0f7f22fb514bbf375256da2409",
+    "reason": "Bind the optional Windows gateway to an operator-selected issuer, origin, identities and verified ingress."
+  }
+}

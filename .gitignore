@@ -1,0 +1,7 @@
+.env
+node_modules/
+secrets/*
+!secrets/.gitkeep
+config/*
+!config/.gitkeep
+release/

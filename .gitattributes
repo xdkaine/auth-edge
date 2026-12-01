@@ -1,0 +1,3 @@
+* text=auto eol=lf
+runtime/*.js -text whitespace=cr-at-eol
+runtime/*.cjs -text whitespace=cr-at-eol

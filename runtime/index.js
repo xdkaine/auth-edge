@@ -1195,6 +1195,10 @@ async function handleAdminRoutes(req, res, config, requestPath) {
             return;
         }
         if (requestPath === '/admin' || requestPath === '/admin/' || requestPath === '/admin/login') {
+            if (require('../lib/local-accounts.cjs').localMode(config)) {
+                require('../lib/local-pages.cjs').page(res, 'Administrator sign-in', require('../lib/local-pages.cjs').signIn('/admin/passkey'));
+                return;
+            }
             res.writeHead(200, {
                 'Content-Type': 'text/html; charset=utf-8',
                 'Cache-Control': 'no-store',
@@ -1374,6 +1378,8 @@ async function main() {
                 return;
             }
             const path = url.pathname;
+            if (require('../lib/local-accounts.cjs').localMode(config) &&
+                await require('../lib/local-pages.cjs').handle(req, res, path, config, redis, mfa)) return;
             if(await windows.handle(req,res,provider,(details,identity,current)=>finishWindows(req,res,details,identity,current)))return;
             if (config.deviceRiskMode === 'shadow' && req.method === 'GET' && ['/account', '/account/login', '/recover', '/admin/login'].includes(path)) {
                 const device = resolveDeviceCookie(req);
@@ -1450,8 +1456,9 @@ async function main() {
             if (await new phone_push_1.PhonePush(config, redis).handle(req, res, mfa))
                 return;
             if (await mfa.handlePrimaryPasskey(req, res, async (username, directoryId, profile) => {
+                const local = require('../lib/local-accounts.cjs').localMode(config);
                 if (path.startsWith('/admin/')) {
-                const ad = await (0, ldap_1.loadAdAdminState)(config, username);
+                const ad = await require('../lib/local-accounts.cjs').identityState(config, username);
                 const named = config.adminUsernames.includes(username.toLowerCase());
                 const viaGroup = !named && require('./admin-groups').groupsMatch(ad.memberOf || [], config.adminGroups || []);
                 if (!ad.ok || ad.disabled || ad.locked || ad.expired || ad.directoryId !== directoryId || (!named && !viaGroup)) throw new Error('Administrator access required');
@@ -1463,11 +1470,11 @@ async function main() {
                 if (details.prompt.name !== 'login' || path !== `/interaction/${details.uid}/passkey/verify`)
                     throw new Error('Interaction mismatch');
                 const clientId = String(details.params.client_id ?? '');
-                if (!(await availableMethodsForClient(clientId)).includes('ad'))
-                    throw new Error('AD sign-in unavailable');
-                const accountId = await (0, broker_identity_1.resolveOrCreateBrokerAccount)({ provider: 'ad', subject: ad_identity_1.adSubject(config,directoryId) });
+                const authority = local ? 'local' : 'ad';
+                if (!(await availableMethodsForClient(clientId)).includes(authority)) throw new Error('Sign-in method unavailable');
+                const accountId = await (0, broker_identity_1.resolveOrCreateBrokerAccount)({ provider: authority, subject: local ? directoryId : ad_identity_1.adSubject(config,directoryId) });
                 await captureSignInContext({ accountId, clientId, interactionUid: details.uid, form: {}, req });
-                return { accountId, username, directoryId, destination: 'oidc', context: { uid: details.uid, amr: ['ad'], meta: {}, profile: { ...profile, directoryId }, extras: { preferredUsername: username }, passkeySignIn: true } };
+                return { accountId, username, directoryId, destination: 'oidc', context: { uid: details.uid, amr: [authority], meta: {}, profile: { ...profile, directoryId }, extras: { preferredUsername: username }, passkeySignIn: true } };
             }))
                 return;
             if (await mfa.handle(req, res, async (login, receipt, method, target) => {

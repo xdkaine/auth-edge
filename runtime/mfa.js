@@ -29,6 +29,8 @@ const validId = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{43}$/.test(id)
 function principalId(config, guid) {
     if (!/^[a-f0-9]{32}$/.test(guid))
         throw new Error('Stable AD identity unavailable');
+    if (require('../lib/local-accounts.cjs').localMode(config))
+        return (0, mfa_crypto_1.digest)('local-passkey\0' + config.issuer + '\0' + guid);
     return (0, mfa_crypto_1.digest)(`${config.ldapDomain.toLowerCase()}\0${config.ldapSearchBase.toLowerCase()}\0${guid}`);
 }
 class MfaService {
@@ -104,7 +106,7 @@ class MfaService {
                     credential: { id: factor.credentialId, publicKey: new Uint8Array(factor.publicKey), counter: Number(factor.counter), transports: factor.transports } });
                 if (!result.verified)
                     throw new Error('Passkey not verified');
-                const ad = await (0, ldap_1.loadAdAdminState)(this.config, factor.principal.username);
+                const ad = await require('../lib/local-accounts.cjs').identityState(this.config, factor.principal.username);
                 if (!ad.ok || ad.disabled || ad.locked || ad.expired || !ad.directoryId || principalId(this.config, ad.directoryId) !== factor.principalId)
                     throw new Error('Directory identity unavailable');
                 const login = await resolve(factor.principal.username, ad.directoryId, { memberOf: ad.memberOf, displayName: ad.displayName, mail: ad.mail });
@@ -167,7 +169,7 @@ class MfaService {
                 const principal = await db_1.prisma.mfaPrincipal.findUnique({ where: { id: receipt.principalId } });
                 if (!principal || principal.version !== receipt.version || principalId(this.config, receipt.directoryId) !== receipt.principalId)
                     return false;
-                const ad = await (0, ldap_1.loadAdAdminState)(this.config, receipt.username);
+                const ad = await require('../lib/local-accounts.cjs').identityState(this.config, receipt.username);
                 if (!ad.ok || ad.disabled || ad.locked || ad.expired || ad.directoryId !== receipt.directoryId)
                     return false;
                 return this.shared.check(receipt.sharedProof, receipt.username, receipt.directoryId);
@@ -181,7 +183,7 @@ class MfaService {
                 return false;
             if (factor.kind === 'duo' && (!this.settings.duo || !factor.credentialId?.startsWith(`duo:${this.settings.duo.host}:`)))
                 return false;
-            const ad = await (0, ldap_1.loadAdAdminState)(this.config, receipt.username);
+            const ad = await require('../lib/local-accounts.cjs').identityState(this.config, receipt.username);
             return ad.ok && !ad.disabled && !ad.locked && !ad.expired && !!ad.directoryId && principalId(this.config, ad.directoryId) === receipt.principalId;
         }
         catch {
@@ -230,7 +232,7 @@ class MfaService {
         return hash;
     }
     async enroll(tx, grant, data) {
-        const ad = await (0, ldap_1.loadAdAdminState)(this.config, tx.username);
+        const ad = await require('../lib/local-accounts.cjs').identityState(this.config, tx.username);
         if (!ad.ok || ad.disabled || ad.locked || ad.expired || !ad.directoryId || principalId(this.config, ad.directoryId) !== tx.principalId)
             throw new Error('Active directory identity required');
         // The request dispatcher holds the principal lock across this transaction.
@@ -286,6 +288,9 @@ class MfaService {
         return { complete: true };
     }
     async operation(tx, action, body) {
+        if (require('../lib/local-accounts.cjs').localMode(this.config) &&
+            !['register-options','register-verify','passkey-options','passkey-verify'].includes(action))
+            throw new Error('Local accounts use a passkey');
         const settings = this.settings;
         if((tx.context.action==='/account/passkeys/add'||tx.context.qrPhoneSignIn===true) && ['register-options','register-verify','totp-setup','totp-enroll','recovery-send','recovery-verify','recovery-backup','recovery-request-admin'].includes(action))throw new Error('Use an existing verification method to add a passkey.');
         if (tx.receipt)
@@ -347,7 +352,7 @@ class MfaService {
             const mail = settings.recoveryMail;
             if (tx.context.allowEmailRecovery === false || !mail?.recipients[tx.principalId])
                 throw new Error('Recovery is unavailable');
-            const ad = await (0, ldap_1.loadAdAdminState)(this.config, tx.username);
+            const ad = await require('../lib/local-accounts.cjs').identityState(this.config, tx.username);
             if (!ad.ok || ad.disabled || ad.locked || ad.expired || !ad.directoryId || principalId(this.config, ad.directoryId) !== tx.principalId)
                 throw new Error('Active directory identity required');
             if (action === 'recovery-send') {
@@ -581,7 +586,7 @@ class MfaService {
                 return true;
             }
             if (req.method === 'GET' && !action) {
-                res.writeHead(200, { ...jsonHeaders, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self'; img-src data:; font-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'", 'X-Content-Type-Options': 'nosniff' }).end(tx.context.qrPhoneSignIn===true ? require('./qr-signin-ui.cjs').verification(this.settings,this.shared?.settings.role==='client') : tx.context.action==='/account/passkeys/add' ? require('./account-passkeys-ui.cjs').verification(this.settings,this.shared?.settings.role==='client') : (0, mfa_ui_1.MFA_HTML)(this.settings, this.shared?.settings.role === 'client', tx.context.recoveryEntry === true));
+                res.writeHead(200, { ...jsonHeaders, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self'; img-src data:; font-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'", 'X-Content-Type-Options': 'nosniff' }).end(tx.context.qrPhoneSignIn===true ? require('./qr-signin-ui.cjs').verification(this.settings,this.shared?.settings.role==='client') : tx.context.action==='/account/passkeys/add' ? require('./account-passkeys-ui.cjs').verification(this.settings,this.shared?.settings.role==='client') : (0, mfa_ui_1.MFA_HTML)(this.settings, this.shared?.settings.role === 'client', tx.context.recoveryEntry === true, tx.context.localInvitation === true, require('../lib/local-accounts.cjs').localMode(this.config)));
                 return true;
             }
             if (req.method !== 'POST' || req.headers.origin !== this.settings.origin || req.headers['content-type']?.split(';')[0] !== 'application/json')

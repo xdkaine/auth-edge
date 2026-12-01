@@ -30,6 +30,7 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: node tests/acceptance.mjs
+      - run: node tests/local-bookstack.mjs
 
       - name: Package tested images
         if: startsWith(github.ref, 'refs/tags/v')

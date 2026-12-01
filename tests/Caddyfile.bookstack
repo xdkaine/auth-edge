@@ -1,0 +1,8 @@
+https://auth.example.test:{$TEST_PORT} {
+    tls internal
+    import /etc/caddy/product.Caddyfile
+}
+https://books.example.test:{$TEST_PORT} {
+    tls internal
+    reverse_proxy bookstack:80
+}

@@ -4,7 +4,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.MFA_JS = void 0;
 exports.MFA_HTML = MFA_HTML;
 const passkey_ui_1 = require("./passkey-ui");
-function MFA_HTML(config, shared = false, recoveryEntry = false) {
+function MFA_HTML(config, shared = false, recoveryEntry = false, invited = false, local = false) {
     return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verify your sign-in</title>
 
 <style>body{font:16px system-ui;background:#f5f5f5;color:#171717;margin:0}main{max-width:440px;margin:8vh auto;padding:32px;background:white;border:1px solid #ddd;border-radius:12px}button,input{box-sizing:border-box;width:100%;padding:12px;margin:8px 0;font:inherit;border:1px solid #999;border-radius:6px}button{cursor:pointer;background:#171717;color:white}button:disabled{opacity:.5}label{display:block;margin-top:12px}summary{cursor:pointer;margin-top:24px}pre{white-space:pre-wrap;overflow-wrap:anywhere}#status{min-height:24px}h1{font-size:26px}</style>
@@ -17,9 +17,9 @@ ${config.webPush ? '<button id="phone" hidden>Send phone approval</button><p id=
 
 ${config.duo ? '<button id="push">Send phone approval</button><p id="push-code" aria-live="polite"></p><button id="poll" hidden>Check approval</button>' : ''}
 
-<details id="recovery-options"${recoveryEntry ? ' open' : ''}><summary>I cannot use my verification methods</summary><p id="recovery-policy">Checking your account recovery policy...</p><div id="mailbox-recovery" hidden><p>Registering a replacement will revoke your old methods and remaining backup codes.</p><button id="recovery-send">Email me a recovery code</button><label for="recovery-code">Email recovery code</label><input id="recovery-code" autocomplete="one-time-code" maxlength="43"><button id="recovery-verify">Verify recovery code</button></div><label for="backup-code">Saved backup code</label><input id="backup-code" autocomplete="off" type="password" maxlength="43"><button id="recovery-backup">Use backup code</button><button id="recovery-request-admin" hidden>Request administrator recovery</button><p id="recovery-status" role="status"></p></details>
+<details id="recovery-options"${local ? ' hidden' : ''}${recoveryEntry ? ' open' : ''}><summary>I cannot use my verification methods</summary><p id="recovery-policy">Checking your account recovery policy...</p><div id="mailbox-recovery" hidden><p>Registering a replacement will revoke your old methods and remaining backup codes.</p><button id="recovery-send">Email me a recovery code</button><label for="recovery-code">Email recovery code</label><input id="recovery-code" autocomplete="one-time-code" maxlength="43"><button id="recovery-verify">Verify recovery code</button></div><label for="backup-code">Saved backup code</label><input id="backup-code" autocomplete="off" type="password" maxlength="43"><button id="recovery-backup">Use backup code</button><button id="recovery-request-admin" hidden>Request administrator recovery</button><p id="recovery-status" role="status"></p></details>
 
-</section><details id="registration"><summary>Register a verification method</summary><p>Use an enrollment code, or verify a backup code or mailbox recovery above. Confirming an authenticator code completes this sign-in.</p><label for="grant">Enrollment code</label><input id="grant" autocomplete="off" type="password"><button id="register">Register passkey</button>
+</section><details id="registration"${invited ? ' open' : local ? ' hidden' : ''}><summary>Register a verification method</summary>${invited ? '<p>Your invitation is ready. Register a passkey, then verify it to finish.</p><input type="hidden" id="grant">' : '<p>Use an enrollment code, or verify a backup code or mailbox recovery above. Confirming an authenticator code completes this sign-in.</p><label for="grant">Enrollment code</label><input id="grant" autocomplete="off" type="password">'}<button id="register">Register passkey</button>
 
 ${config.allowTotp ? '<button id="setup">Set up authenticator</button><section id="totp-enrollment" hidden><p>Scan this QR code with your authenticator app, or enter the setup key below.</p><img id="totp-qr" alt="Authenticator setup QR code" hidden style="max-width:100%;height:auto;margin:16px auto"><pre id="secret"></pre><label for="enrollment-code">Code from your new authenticator</label><input id="enrollment-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><button id="enroll-totp">Confirm and sign in</button></section>' : ''}<button id="registration-back" type="button">Back to sign-in methods</button></details>
 
@@ -60,7 +60,7 @@ bind('registration-back', async () => { $('registration').open = false; status('
 
 bind('shared', async () => { const result = await api('shared-start'); location.assign(result.redirect); });
 
-api('recovery-policy').then(policy => {
+if (!$('recovery-options')?.hidden) api('recovery-policy').then(policy => {
 
  $('mailbox-recovery').hidden = !policy.mailboxAvailable;
 

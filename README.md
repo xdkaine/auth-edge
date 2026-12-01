@@ -1,8 +1,8 @@
 # Auth Edge
 
-Give your apps a shared sign-in page backed by Active Directory. People use their existing directory accounts and verify with a passkey. Apps connect over OpenID Connect (OIDC).
+Give your apps a shared sign-in page with passkeys. Each installation can manage its own local accounts or use an existing Active Directory. Apps connect over OpenID Connect (OIDC).
 
-Auth Edge is a self-hosted, single-issuer identity provider for organizations with Active Directory. Operators can customize the sign-in brand, application catalog, session policy, directory access and optional integrations. [Customization guide](docs/customization.md)
+Auth Edge is a self-hosted, single-issuer identity provider. For an installation without Active Directory, follow [Install with local accounts and connect BookStack](docs/local-accounts.md). For an AD-backed installation, follow the steps below. [Customization guide](docs/customization.md)
 
 ## Before you start
 
@@ -16,12 +16,12 @@ Docker Compose runs Auth, PostgreSQL, Redis, and Caddy together. Each installati
 
 ### 1. Download and unpack
 
-Download `auth-edge-v0.1.0-rc.4.tar.gz` and `SHA256SUMS` from the [v0.1.0-rc.4 release](https://github.com/xdkaine/auth-edge/releases/tag/v0.1.0-rc.4) into the same directory. Verify the source bundle before extraction. The image loader checks the architecture-specific archive separately.
+Download `auth-edge-v0.1.0-rc.5.tar.gz` and `SHA256SUMS` from the [v0.1.0-rc.5 release](https://github.com/xdkaine/auth-edge/releases/tag/v0.1.0-rc.5) into the same directory. Verify the source bundle before extraction. The image loader checks the architecture-specific archive separately.
 
 ```sh
 sha256sum --ignore-missing -c SHA256SUMS &&
-  tar -xzf auth-edge-v0.1.0-rc.4.tar.gz &&
-  cd auth-edge-v0.1.0-rc.4 &&
+  tar -xzf auth-edge-v0.1.0-rc.5.tar.gz &&
+  cd auth-edge-v0.1.0-rc.5 &&
   cp .env.example .env
 ```
 

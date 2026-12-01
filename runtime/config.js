@@ -73,8 +73,8 @@ function loadConfig() {
     const requestedProviders = optional('AUTH_ENABLED_PROVIDERS', 'ad')
         .split(',').map((provider) => provider.trim().toLowerCase()).filter(Boolean);
     if (requestedProviders.length === 0 || new Set(requestedProviders).size !== requestedProviders.length
-        || requestedProviders.some((provider) => !['ad', 'steam', 'discord'].includes(provider))) {
-        throw new Error('AUTH_ENABLED_PROVIDERS must list unique values from ad,steam,discord');
+        || requestedProviders.some((provider) => !['ad', 'steam', 'discord', 'local'].includes(provider))) {
+        throw new Error('AUTH_ENABLED_PROVIDERS must list unique values from ad,steam,discord,local');
     }
     const enabledProviders = requestedProviders;
     // Directory credentials are only required when AD sign-in is enabled.
@@ -113,7 +113,11 @@ function loadConfig() {
     const verificationRequired = turnstileEnabled &&
         (enabledProviders.includes('ad') || truthy('AUTH_ADMIN_LOCAL_RECOVERY_ENABLED'));
     const mfa = (0, mfa_config_1.loadMfaConfig)(required('AUTH_ISSUER'));
-    if (mfa.required && (enabledProviders.length !== 1 || enabledProviders[0] !== 'ad'
+    if (enabledProviders.includes('local')) {
+        if (enabledProviders.length !== 1 || !mfa.required || truthy('AUTH_ADMIN_LOCAL_RECOVERY_ENABLED')
+            || !optional('AUTH_ADMIN_USERNAMES') || mfa.allowTotp || mfa.duo || mfa.webPush || optional('AUTH_SHARED_MFA_ROLE'))
+            throw new Error('Local accounts require a dedicated passkey issuer and a named administrator');
+    } else if (mfa.required && (enabledProviders.length !== 1 || enabledProviders[0] !== 'ad'
         || allowInsecureTransport || truthy('LDAP_ALLOW_INVALID_CERTS')
         || !optional('LDAP_BIND_DN') || !optional('LDAP_BIND_PASSWORD')
         || truthy('AUTH_ADMIN_LOCAL_RECOVERY_ENABLED'))) {

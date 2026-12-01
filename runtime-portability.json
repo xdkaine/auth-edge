@@ -20,8 +20,8 @@
     "reason": "Use the configured instance name on operator and end-user surfaces."
   },
   "admin-api.js": {
-    "sha256": "be2143a5ef87fef442688c555c0bb830d202d0b49b874b83afef776ab8f51c13",
-    "reason": "Keep the relying-party selector empty until a client is configured or registered."
+    "reason": "Keep the relying-party selector empty until a client is configured or registered. Support passkey-only local identities alongside the AD installation mode.",
+    "sha256": "47b3eb71f9625cd8e7462067485725b720e5f7978c11f32719510ac00f5bdf03"
   },
   "admin-experience.cjs": {
     "sha256": "1c3962875ce702dd2f38899b89d911f10be5745a8a7749c18708b50e355655bb",
@@ -52,16 +52,16 @@
     "reason": "Show only configured evidence providers and monitoring clients."
   },
   "application-access.js": {
-    "sha256": "2457ac77ec96f2822cfc8a425c060bd3cdc6f4da562ab46c1990387225330092",
-    "reason": "Support operator-selected application role namespaces and retain stored policy compatibility."
+    "reason": "Support operator-selected application role namespaces and retain stored policy compatibility. Support passkey-only local identities alongside the AD installation mode.",
+    "sha256": "1a20a87038843036a242b82ea0c6d9b212016ada888c1dfa99e7e07c8cd94256"
   },
   "branding.js": {
     "sha256": "fae60db35f8e7d76aa9f277a0f22cc1623dfedc0de69c664e5fe76f284765eb8",
     "reason": "Use the configured instance name on operator and end-user surfaces."
   },
   "config.js": {
-    "sha256": "a3ae063eac367c98d7b82ce3d0d9df4e9d66d97a24c396b7acf33ba737b3dcec",
-    "reason": "Load optional bootstrap clients from explicit operator configuration."
+    "reason": "Load optional bootstrap clients from explicit operator configuration. Support passkey-only local identities alongside the AD installation mode.",
+    "sha256": "04342e017a3842d0131f2a5a7797d7879e1999f993e82a98936bf9357c9087a3"
   },
   "db.js": {
     "sha256": "02fa8d0ac5087fe34709a616f502a2dfbaaf750c90d03702407dd2b784099202",
@@ -76,8 +76,8 @@
     "reason": "Load operator-defined private directory entries and apply verified audience visibility."
   },
   "index.js": {
-    "sha256": "5fb84524a5b330caab5dd50d24ebba4ee068dd5685bc4dea87a3a72a5b13b479",
-    "reason": "Select the configured public or private directory, remove installation-specific defaults, and use the instance name."
+    "reason": "Select the configured public or private directory, remove installation-specific defaults, and use the instance name. Support passkey-only local identities alongside the AD installation mode.",
+    "sha256": "2ed3284d857bb642e1e151d5123a0ecda7ace64e3383a555acec3a1e131f7edd"
   },
   "mail-app-passwords.js": {
     "sha256": "6591e46717a7ac6d2152729c937e721bf18b4643603dc789da90d2b667c54c3c",
@@ -88,12 +88,12 @@
     "reason": "Use the configured instance name on operator and end-user surfaces."
   },
   "mfa-ui.js": {
-    "sha256": "fbc25c23b3dce751e2944baae5bc66331bde2269819f17106087378b3312a13c",
-    "reason": "Use the configured instance name on operator and end-user surfaces."
+    "reason": "Use the configured instance name on operator and end-user surfaces. Support passkey-only local identities alongside the AD installation mode.",
+    "sha256": "8beb3153e5b6f4e0ac8216fc23576f31a76b07a385d70d86a125c40369616362"
   },
   "mfa.js": {
-    "sha256": "9b552d45fb8cf07e0d10e19f5d07a21c39514405680a9a69111084bb7ecd3383",
-    "reason": "Use the configured instance name on operator and end-user surfaces."
+    "reason": "Use the configured instance name on operator and end-user surfaces. Support passkey-only local identities alongside the AD installation mode.",
+    "sha256": "ae0cfb1e985b1123bcd9fa07e3a4e6f9e2cff9d85294b0139a8ddce30cae4de3"
   },
   "phone-push.js": {
     "sha256": "691932c67a1f9beed20e7ecf04f1591994a3c4ef67d2c0dc0847652ab462f308",
@@ -116,8 +116,8 @@
     "reason": "Use the configured instance name on operator and end-user surfaces."
   },
   "render.js": {
-    "sha256": "ec7c10a2c02c4d467bcd3449bf42484145d6b6e81050c212d8bf5200c9115154",
-    "reason": "Use the configured instance name on operator and end-user surfaces."
+    "reason": "Use the configured instance name on operator and end-user surfaces. Support passkey-only local identities alongside the AD installation mode.",
+    "sha256": "e5170f6d1ba1b523ad020ed68a1c2d74720c23c3a155522b62e15b098a8d6d6c"
   },
   "session-controls-ui.cjs": {
     "sha256": "19599ad4b8841e50c83406c93fe43af449e7901921b688517249f8d50f8536bf",
@@ -130,5 +130,17 @@
   "windows-auth.js": {
     "sha256": "511f5e53796df10dfdb94d5ecdc962a6545dec0f7f22fb514bbf375256da2409",
     "reason": "Bind the optional Windows gateway to an operator-selected issuer, origin, identities and verified ingress."
+  },
+  "admin-auth.js": {
+    "reason": "Support passkey-only local identities alongside the AD installation mode.",
+    "sha256": "80a012e4aa23b24d74fef333eafb845b31af1fb743884d10d4cf0d4b74505d16"
+  },
+  "mfa-manage.js": {
+    "reason": "Support passkey-only local identities alongside the AD installation mode.",
+    "sha256": "11a022b91667f41522c7e1f194cea805bd4821999775755a5096ec4ff1014bb3"
+  },
+  "passkey-ui.js": {
+    "reason": "Support passkey-only local identities alongside the AD installation mode.",
+    "sha256": "16bac9e1da0d9da5956cd31a2d778c2f5f1f53044edbcb951f500e365ef46897"
   }
 }

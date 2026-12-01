@@ -115,8 +115,8 @@ async function main() {
 
   const role = compose('exec', '-T', 'db', 'psql', '-U', 'auth_owner', '-d', 'auth', '-Atc',
     "SELECT has_schema_privilege('auth_runtime','public','CREATE'),has_table_privilege('auth_runtime','\"AuditLog\"','DELETE'),(SELECT count(*) FROM \"_prisma_migrations\" WHERE finished_at IS NOT NULL)");
-  assert.match(role.trim(), /^f\|f\|12$/);
-  console.log('Twelve migrations applied with runtime DDL and audit deletion denied');
+  assert.match(role.trim(), /^f\|f\|13$/);
+  console.log('Thirteen migrations applied with runtime DDL and audit deletion denied');
 
   const transaction = compose('exec', '-T', 'auth', 'node', 'scripts/run.mjs', '-e',
     'const { prisma } = require("./runtime/db"); prisma.$transaction(tx => tx.$queryRawUnsafe("SELECT 1::int AS ok FROM pg_sleep(6)")).then(([row]) => { console.log(row.ok); }).catch(error => { console.error(error.code ?? error.name); process.exitCode = 1; }).finally(() => prisma.$disconnect());');

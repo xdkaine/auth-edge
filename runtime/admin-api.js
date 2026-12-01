@@ -165,11 +165,11 @@ async function handleAdminApi(req, res, subPath, principalInput, config, redis) 
             if (method === 'POST' && subPath === 'verify') {
                 const body = await readJsonBody(req);
                 const action = await (0, admin_action_1.loadAdminAction)(store, body.intentId);
-                if (!action || action.sessionId !== principal.sessionId || action.username !== principal.username || principal.authMethod !== 'ad') {
+                if (!action || action.sessionId !== principal.sessionId || action.username !== principal.username || !['ad','local'].includes(principal.authMethod)) {
                     sendJson(res, 403, { error: 'Action verification expired.' });
                     return;
                 }
-                const ad = await (0, ldap_1.loadAdAdminState)(config, principal.username);
+                const ad = await require('../lib/local-accounts.cjs').identityState(config, principal.username);
                 if (!ad.ok || !ad.directoryId || ad.disabled || ad.locked || ad.expired) {
                     sendJson(res, 403, { error: 'Active directory administrator required.' });
                     return;
@@ -362,7 +362,7 @@ async function handleAdminApi(req, res, subPath, principalInput, config, redis) 
                 // console can show/edit values the adapter will actually honor.
                 sendJson(res, 200, {
                     clients: (await (0, oidc_clients_2.listOidcClients)()).map(client => ({...client, protocol: visibility.protocolFor(config, client)})),
-                    canManageAccessPolicy: principal.authMethod === 'ad'
+                    canManageAccessPolicy: ['ad','local'].includes(principal.authMethod)
                         || (!(config.enabledProviders ?? ['ad']).includes('ad') && principal.authMethod === 'local_recovery'),
                     ttlBounds: { min: oidc_clients_3.MIN_SESSION_TTL_SECONDS, max: oidc_clients_3.MAX_SESSION_TTL_SECONDS, default: oidc_clients_3.resolveSessionTtlSeconds() },
                 });
@@ -370,7 +370,7 @@ async function handleAdminApi(req, res, subPath, principalInput, config, redis) 
             }
             if (method === 'POST' && !id) {
                 const body = await readJsonBody(req);
-                if (body.accessPolicy !== undefined && principal.authMethod !== 'ad'
+                if (body.accessPolicy !== undefined && !['ad','local'].includes(principal.authMethod)
                     && ((config.enabledProviders ?? ['ad']).includes('ad') || principal.authMethod !== 'local_recovery')) {
                     sendJson(res, 403, { error: 'ad_admin_required' });
                     return;
@@ -443,7 +443,7 @@ async function handleAdminApi(req, res, subPath, principalInput, config, redis) 
             }
             if (id && method === 'PATCH') {
                 const body = await readJsonBody(req);
-                if (body.accessPolicy !== undefined && principal.authMethod !== 'ad'
+                if (body.accessPolicy !== undefined && !['ad','local'].includes(principal.authMethod)
                     && ((config.enabledProviders ?? ['ad']).includes('ad') || principal.authMethod !== 'local_recovery')) {
                     sendJson(res, 403, { error: 'ad_admin_required' });
                     return;

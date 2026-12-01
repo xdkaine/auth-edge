@@ -93,7 +93,7 @@
   },
   "mfa.js": {
     "reason": "Use the configured instance name on operator and end-user surfaces. Support passkey-only local identities alongside the AD installation mode.",
-    "sha256": "ae0cfb1e985b1123bcd9fa07e3a4e6f9e2cff9d85294b0139a8ddce30cae4de3"
+    "sha256": "49ebeb096204e24bce36a9e2835cde605405ef701e6d2429ea929b0d71526067"
   },
   "phone-push.js": {
     "sha256": "691932c67a1f9beed20e7ecf04f1591994a3c4ef67d2c0dc0847652ab462f308",
@@ -141,6 +141,6 @@
   },
   "passkey-ui.js": {
     "reason": "Support passkey-only local identities alongside the AD installation mode.",
-    "sha256": "16bac9e1da0d9da5956cd31a2d778c2f5f1f53044edbcb951f500e365ef46897"
+    "sha256": "11aa12b1ce42be312edc343f44f55f723e21721c4329bbcc789a1ce80bd0c3e9"
   }
 }

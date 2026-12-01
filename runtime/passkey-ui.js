@@ -15,7 +15,7 @@ function creationOptions(options) {
  return {...options,challenge:decode64(options.challenge),user:{...options.user,id:decode64(options.user.id)},excludeCredentials:(options.excludeCredentials||[]).map(c=>({...c,id:decode64(c.id)}))};
 }
 function credentialJSON(credential) {
- if (!credential) throw new Error('No passkey was selected. Try again or use password and authenticator.');
+ if (!credential) throw new Error('No passkey was selected. Try again or open account recovery.');
  if (credential.toJSON) return credential.toJSON();
  const r=credential.response, response={clientDataJSON:encode64(r.clientDataJSON)};
  for(const key of ['authenticatorData','signature','attestationObject']) if(r[key]) response[key]=encode64(r[key]);
@@ -34,13 +34,13 @@ exports.PASSKEY_JS = exports.WEBAUTHN_JS + String.raw `
  let continuation;
  async function post(path,body={}) {
   const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),credentials:'same-origin',redirect:'error'});
-  const data=await r.json(); if(!r.ok)throw new Error(data.error||'Sign-in could not be completed. Try again or use password and authenticator.');return data;
+  const data=await r.json(); if(!r.ok)throw new Error(data.error||'Sign-in could not be completed. Try again or open account recovery.');return data;
  }
  async function finish(){const result=await post(continuation+'/finish');location.assign(result.redirect);}
- async function run(work){button.disabled=true;retry.disabled=true;status.textContent='Waiting for your passkey…';try{await work();}catch(error){status.textContent=error.name==='NotAllowedError'?'Passkey sign-in was cancelled or timed out. Try again or use password and authenticator.':error.message||'Sign-in could not be completed. Try again.';}finally{button.disabled=false;retry.disabled=false;retry.hidden=!continuation;}}
+ async function run(work){button.disabled=true;retry.disabled=true;status.textContent='Waiting for your passkey…';try{await work();}catch(error){status.textContent=error.name==='NotAllowedError'?'Passkey sign-in was cancelled or timed out. Try again or open account recovery.':error.message||'Sign-in could not be completed. Try again.';}finally{button.disabled=false;retry.disabled=false;retry.hidden=!continuation;}}
  button.onclick=()=>run(async()=>{
   if(continuation){await finish();return;}
-  if(!globalThis.PublicKeyCredential||!navigator.credentials)throw new Error('This browser does not support passkeys. Use password and authenticator, or update your browser.');
+  if(!globalThis.PublicKeyCredential||!navigator.credentials)throw new Error('This browser does not support passkeys. Use a browser and device that support passkeys.');
   const data=await post(button.dataset.base+'/options');
   const credential=await navigator.credentials.get({publicKey:requestOptions(data.options)});
   const verified=await post(button.dataset.base+'/verify',{id:data.id,response:credentialJSON(credential)});

@@ -4,12 +4,16 @@ import { randomBytes } from 'node:crypto';
 import { get } from 'node:https';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 const version = readFileSync('VERSION', 'utf8').trim();
 const previous = process.env.AUTH_TEST_PREVIOUS_RELEASE;
-if (previous) assert.match(previous, /^\d+\.\d+\.\d+(?:-rc\.\d+)?$/);
+const previousDir = resolve(process.env.AUTH_TEST_PREVIOUS_DIR || '.previous-local');
+if (previous) {
+  assert.match(previous, /^\d+\.\d+\.\d+(?:-rc\.\d+)?$/);
+  assert.equal(readFileSync(join(previousDir,'VERSION'),'utf8').trim(), previous);
+}
 const project = 'auth-local-' + randomBytes(5).toString('hex');
 const dir = mkdtempSync(join(tmpdir(), project + '-'));
 const envFile = join(dir, 'test.env');
@@ -32,8 +36,8 @@ function run(...command) {
 function manage(cmd, email, name) {
   return run('exec','-T','-e','AUTH_MFA_OPERATOR=acceptance','auth','node','scripts/run.mjs','lib/local-manage.cjs',cmd,email,...(name?[name]:[]));
 }
-function invite(email, name) {
-  const code = manage('invite', email, name).match(/15 minutes\): ([A-Za-z0-9_-]{43})/)?.[1];
+function invitation(email, name, command='invite') {
+  const code = manage(command, email, name).match(/15 minutes\): ([A-Za-z0-9_-]{43})/)?.[1];
   assert.ok(code);return code;
 }
 async function device(browser) {
@@ -107,9 +111,7 @@ try{
   save();mkdirSync(join(dir,'secrets'));mkdirSync(join(dir,'config'));
   if(previous){
     assert.notEqual(previous,version);
-    const old=join(dir,'previous.yaml');
-    writeFileSync(old,'services:\n  auth:\n    image: auth-edge:'+previous+'\n  migrate:\n    image: auth-edge-migrate:'+previous+'\n');
-    args.push('-f',old);
+    for (const file of ['compose.yaml','compose.local.yaml']) args[args.indexOf(file)]=join(previousDir,file);
   }
   run('run','--rm','--no-deps','setup');
   run('up','-d','--no-build','--wait','--wait-timeout','300','auth','caddy');
@@ -119,10 +121,10 @@ try{
   writeFileSync(join(dir,'config','test-ca.pem'),ca+'\n');
   browser=await chromium.launch({args:['--no-proxy-server','--host-resolver-rules=MAP auth.example.test 127.0.0.1, MAP books.example.test 127.0.0.1']});
   const operator=await device(browser), reader=await device(browser);
-  await enroll(operator.page,invite(admin,'Library Owner'),admin);
+  await enroll(operator.page,invitation(admin,'Library Owner'),admin);
   Object.assign(settings,await register(operator.page));save();
   console.log('Local administrator enrolled a passkey and registered BookStack through the console.');
-  const code=invite(user,'Library Reader');
+  const code=invitation(user,'Library Reader');
   await enroll(reader.page,code,user);
   await reader.page.goto(auth+'/account/activate');await reader.page.getByLabel('Enrollment code').fill(code);
   await reader.page.getByRole('button',{name:'Continue'}).click();await reader.page.getByRole('alert').waitFor();
@@ -144,17 +146,31 @@ try{
   const id=await bookLogin(reader.page,reader.context);
   console.log('Local install, one-time enrollment, administrator registration and signed-in BookStack user passed.');
   run('stop','auth');
-  if(previous)args.splice(-2);
+  if(previous) {
+    for (const file of ['compose.yaml','compose.local.yaml']) args[args.indexOf(join(previousDir,file))]=file;
+  }
   run('run','--rm','--no-deps','migrate');
   run('up','-d','--no-build','--wait','--no-deps','--force-recreate','auth');
   assert.equal(release(),version);
   assert.deepEqual(await keys(),before);
   assert.equal(await bookLogin(reader.page,reader.context),id);
   console.log((previous?'Upgrade '+previous+' to '+version:'Image replacement')+' preserved the passkey, signing keys, OIDC client and BookStack account.');
-  manage('disable',user);
+  // Recovery invalidates the original credential while retaining the BookStack identity.
+  const replacement=invitation(user,undefined,'recover');
   await reader.context.clearCookies();
   await reader.page.goto(auth+'/account');await reader.page.locator('#passkey-signin').click();
   await reader.page.waitForFunction(()=>document.getElementById('passkey-status')?.textContent?.includes('could not'));
+  const recovered=await device(browser);
+  await enroll(recovered.page,replacement,user);
+  assert.equal(await bookLogin(recovered.page,recovered.context),id);
+  await recovered.page.goto(auth+'/admin');
+  await recovered.page.locator('#passkey-signin').click();
+  await recovered.page.waitForFunction(()=>document.getElementById('passkey-status')?.textContent?.includes('could not'));
+  console.log('Recovery replaced the lost passkey, retained the BookStack identity and preserved administrator separation.');
+  manage('disable',user);
+  await recovered.context.clearCookies();
+  await recovered.page.goto(auth+'/account');await recovered.page.locator('#passkey-signin').click();
+  await recovered.page.waitForFunction(()=>document.getElementById('passkey-status')?.textContent?.includes('could not'));
   assert.equal(bookUser(),id);
   console.log('Disabled local account denied a new passkey sign-in.');
 } catch (error) {

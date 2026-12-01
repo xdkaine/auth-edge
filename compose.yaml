@@ -39,7 +39,7 @@ services:
       retries: 25
 
   migrate:
-    image: auth-edge-migrate:0.1.0-rc.5
+    image: auth-edge-migrate:0.1.0-rc.6
     pull_policy: never
     depends_on:
       db:
@@ -48,7 +48,7 @@ services:
     networks: [stores]
 
   auth:
-    image: auth-edge:0.1.0-rc.5
+    image: auth-edge:0.1.0-rc.6
     pull_policy: never
     init: true
     restart: unless-stopped

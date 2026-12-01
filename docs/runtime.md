@@ -4,7 +4,7 @@ The initial release starts from a 104-module production baseline. The files unde
 
 `runtime-baseline.json` pins the source baseline. `runtime-portability.json` records the exact changes for independent installations. This keeps configuration changes reviewable without rebuilding from the older TypeScript tree or copying operational history. Future changes should be implemented in the maintained product source and reviewed with existing login, policy, and recovery behavior in mind.
 
-The initial release supports a customer-owned AD directory and an issuer per instance. Private directory and Windows gateway integrations require explicit operator configuration. Application catalog entries come from the customer's registry. The public package keeps its own dependency lockfile.
+Each instance serves one issuer with either local passkey accounts or the operator's AD directory. Private directory and Windows gateway integrations require explicit operator configuration. Application catalog entries come from the operator's registry. The public package keeps its own dependency lockfile.
 
 ## Build the product locally
 

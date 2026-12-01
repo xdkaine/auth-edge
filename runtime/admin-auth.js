@@ -69,7 +69,7 @@ function signAdminSession(username, cookieKey, now = Date.now(), viaGroup = fals
         exp: Math.floor(now / 1000) + SESSION_TTL_SECONDS,
         j: sessionId,
         m: identity.method,
-        ...(identity.method === 'ad' && identity.receipt ? { f: identity.receipt } : {}),
+        ...(['ad','local'].includes(identity.method) && identity.receipt ? { f: identity.receipt } : {}),
         ...(viaGroup ? { g: 1 } : {}),
         ...(identity.method === 'local_recovery'
             ? { a: identity.accountId, v: identity.credentialVersion }
@@ -97,7 +97,7 @@ function verifyAdminSession(token, cookieKey, now = Date.now()) {
         // Untracked (pre-revocation-era) cookies never verify.
         if (!(0, admin_sessions_1.isAdminSessionId)(payload.j))
             return null;
-        if (payload.m !== 'ad' && payload.m !== 'local_recovery')
+        if (!['ad','local','local_recovery'].includes(payload.m))
             return null;
         if (payload.m === 'local_recovery'
             && (typeof payload.a !== 'string' || typeof payload.v !== 'number' || !Number.isInteger(payload.v)))
@@ -131,7 +131,8 @@ async function adminPrincipalFromRequest(req, config, redis, validateMfa) {
     const session = verifyAdminSession(readCookie(req, exports.ADMIN_COOKIE_NAME), config.cookieKeys[0]);
     if (!session)
         return null;
-    if (config.mfa?.required && (session.m !== 'ad' || !validateMfa || !await validateMfa(session.f, session.u, 'admin').catch(() => false)))
+    const authority = require('../lib/local-accounts.cjs').localMode(config) ? 'local' : 'ad';
+    if (config.mfa?.required && (session.m !== authority || !validateMfa || !await validateMfa(session.f, session.u, 'admin').catch(() => false)))
         return null;
     if (!(await (0, admin_sessions_1.isAdminSessionLive)(redis, session.j)))
         return null;
@@ -154,11 +155,11 @@ async function adminPrincipalFromRequest(req, config, redis, validateMfa) {
             credentialVersion: session.v,
         };
     }
-    const directory = await (0, ldap_1.loadAdAdminState)(config, username);
+    const directory = await require('../lib/local-accounts.cjs').identityState(config, username);
     if (!directory.ok || directory.disabled || directory.locked || directory.expired)
         return null;
     if (config.adminUsernames.includes(username)) {
-        return { username, authMethod: 'ad', sessionId: session.j, viaGroup: false };
+        return { username, authMethod: authority, sessionId: session.j, viaGroup: false };
     }
     // The cookie marker identifies how the session was minted; current group
     // membership is still verified live on every privileged request.
@@ -398,6 +399,7 @@ async function handleAdminLogin(req, res, config, redis, beginMfa) {
 async function completeAdminLogin(req, res, config, redis, username, viaGroup, receipt) {
     if (config.mfa?.required && !receipt)
         throw new Error('MFA evidence required');
+    const authority = require('../lib/local-accounts.cjs').localMode(config) ? 'local' : 'ad';
     let reused = false;
     if (receipt) {
         const raw = await redis.get('authsvc:mfa:receipt:' + receipt);
@@ -420,7 +422,7 @@ async function completeAdminLogin(req, res, config, redis, username, viaGroup, r
     await (0, turnstile_1.resetAccountFailures)(redis, config, username);
     await (0, audit_1.auditAdminEvent)({
         action: 'ADMIN_LOGIN_SUCCESS', username, outcome: 'success', ip, userAgent,
-        details: { authentication_method: 'ad', ...await require('./admin-visibility.cjs').adminLoginEvidence(redis, receipt, username) },
+        details: { authentication_method: authority, ...await require('./admin-visibility.cjs').adminLoginEvidence(redis, receipt, username) },
     });
     // Mint the server-tracked session id BEFORE signing; a dead session store
     // fails the login closed rather than issuing a cookie that can never verify.
@@ -438,8 +440,8 @@ async function completeAdminLogin(req, res, config, redis, username, viaGroup, r
     const previous = verifyAdminSession(readCookie(req, exports.ADMIN_COOKIE_NAME), config.cookieKeys[0]);
     if (previous && previous.u === username)
         await (0, admin_sessions_1.revokeAdminSession)(redis, previous.j);
-    const token = signAdminSession(username, config.cookieKeys[0], Date.now(), viaGroup, sessionId, { method: 'ad', receipt });
-    await require('./admin-completion.cjs').captureAdminSession(redis, sessionId, { username, authority:'ad', receipt, ip, userAgent }, config);
+    const token = signAdminSession(username, config.cookieKeys[0], Date.now(), viaGroup, sessionId, { method: authority, receipt });
+    await require('./admin-completion.cjs').captureAdminSession(redis, sessionId, { username, authority, receipt, ip, userAgent }, config);
     // Plain form posts navigate; send them to the console. Fetch callers that
     // explicitly accept JSON still get the machine-readable body.
     const wantsJson = (req.headers.accept ?? '').includes('application/json');
@@ -449,7 +451,7 @@ async function completeAdminLogin(req, res, config, redis, username, viaGroup, r
             'Cache-Control': 'no-store',
             'Set-Cookie': [sessionSetCookie(token, config), '__Host-auth_admin_pause=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'],
         });
-        res.end(JSON.stringify({ ok: true }));
+        res.end(JSON.stringify({ ok: true, redirect: '/admin' }));
         return;
     }
     res.writeHead(303, {

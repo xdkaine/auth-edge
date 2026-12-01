@@ -10,7 +10,7 @@ const broker_identity_1 = require("./broker-identity");
 function clientSignInMethods(policy, enabled) {
     if (!policy)
         return [];
-    const allowed = policy.allowedMethods ?? ['ad'];
+    const allowed = policy.allowedMethods ?? (policy.restricted ? ['ad'] : ['ad','local']);
     return enabled.filter((method) => allowed.includes(method));
 }
 function record(value) {

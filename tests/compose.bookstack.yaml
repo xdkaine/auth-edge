@@ -1,0 +1,54 @@
+services:
+  auth:
+    environment:
+      AUTH_ISSUER: https://auth.example.test:${AUTH_TEST_PORT}
+  caddy:
+    ports: !override ["127.0.0.1:${AUTH_TEST_PORT}:${AUTH_TEST_PORT}"]
+    environment:
+      TEST_PORT: ${AUTH_TEST_PORT}
+    volumes:
+      - ./tests/Caddyfile.bookstack:/etc/caddy/Caddyfile:ro
+    networks:
+      frontend:
+        aliases: [auth.example.test, books.example.test]
+  books-db:
+    image: mariadb:11.4@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: bookstack
+      MARIADB_USER: books
+      MARIADB_PASSWORD: ${BOOKS_DB_PASSWORD}
+    volumes: [books-db:/var/lib/mysql]
+    networks: [books]
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  bookstack:
+    image: lscr.io/linuxserver/bookstack@sha256:b78cfdc9035b4edc0195901fdf655591ddfce7245ebd5e282af5fdbef2fe1220
+    depends_on:
+      books-db: {condition: service_healthy}
+    environment:
+      APP_URL: https://books.example.test:${AUTH_TEST_PORT}
+      APP_KEY: ${BOOKS_APP_KEY}
+      DB_HOST: books-db
+      DB_DATABASE: bookstack
+      DB_USERNAME: books
+      DB_PASSWORD: ${BOOKS_DB_PASSWORD}
+      AUTH_METHOD: oidc
+      OIDC_CLIENT_ID: ${BOOKS_CLIENT_ID:-pending}
+      OIDC_CLIENT_SECRET: ${BOOKS_CLIENT_SECRET:-pending}
+      OIDC_ISSUER: https://auth.example.test:${AUTH_TEST_PORT}
+      OIDC_ISSUER_DISCOVER: "true"
+      OIDC_NAME: Auth Edge
+    volumes:
+      - books-config:/config
+      - ${AUTH_INSTANCE_DIR}/config/test-ca.pem:/etc/ssl/certs/auth-test.pem:ro
+      - ./tests/bookstack-ca.ini:/etc/php85/conf.d/99-test-ca.ini:ro
+    networks: [books, frontend]
+networks:
+  books: {internal: true}
+volumes:
+  books-db:
+  books-config:

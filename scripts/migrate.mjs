@@ -35,6 +35,7 @@ try {
       "BrokerAccount", "BrokerIdentity", "MfaPrincipal", "MfaFactor", "MfaEnrollmentGrant",
       "AuthOperationalSample", "AuthAlertRule", "AuthAlertIncident", "AuthAlertDelivery"
     TO auth_runtime;
+    GRANT SELECT, INSERT, UPDATE ON "AuthLocalIdentity" TO auth_runtime;
     GRANT SELECT, INSERT ON "AuditLog" TO auth_runtime;
     GRANT SELECT, UPDATE ON "AuthSessionPolicy" TO auth_runtime;
     GRANT SELECT, INSERT, UPDATE ON "ApplicationAccountTarget", "ApplicationAccountLink",

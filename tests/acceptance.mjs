@@ -20,6 +20,8 @@ const redirect = clientOrigin + '/oidc/callback';
 const clientId = 'acceptance';
 const config = join(state, 'test.env');
 const args = ['compose', '-p', project, '--env-file', config, '-f', 'compose.yaml', '-f', 'compose.build.yaml', '-f', 'tests/compose.acceptance.yaml'];
+const previousRelease = process.env.AUTH_TEST_AD_PREVIOUS_RELEASE;
+if (previousRelease) assert.equal(previousRelease, '0.1.0-rc.4');
 
 const dockerEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(?:AUTH_|LDAP_|OIDC_|COMPOSE_)/i.test(key)));
 
@@ -60,7 +62,14 @@ async function main() {
     assert.match(compose('run', '--rm', '--no-deps', 'setup'), /Kept auth-keys.json/);
     assert.equal(keyHash(), before);
     console.log('Building the app and starting a fresh Compose project');
-    execFileSync('docker', [...args, 'up', '--build', '--detach', '--wait', '--wait-timeout', '420'], { env: dockerEnv, stdio: 'inherit' });
+    if (previousRelease) {
+      compose('build', 'auth', 'migrate', 'directory');
+      const overlay = join(state, 'previous.yaml');
+      writeFileSync(overlay, 'services:\n  auth:\n    image: auth-edge:' + previousRelease + '\n  migrate:\n    image: auth-edge-migrate:' + previousRelease + '\n');
+      args.push('-f', overlay);
+    }
+    execFileSync('docker', [...args, 'up', previousRelease ? '--no-build' : '--build', '--detach', '--wait', '--wait-timeout', '420'], { env: dockerEnv, stdio: 'inherit' });
+    if (previousRelease) assert.equal(compose('exec', '-T', 'auth', 'node', '-p', 'process.env.APP_REVISION').trim(), previousRelease);
   }
 
   const caddyCa = '/data/caddy/pki/authorities/local/root.crt';
@@ -115,8 +124,8 @@ async function main() {
 
   const role = compose('exec', '-T', 'db', 'psql', '-U', 'auth_owner', '-d', 'auth', '-Atc',
     "SELECT has_schema_privilege('auth_runtime','public','CREATE'),has_table_privilege('auth_runtime','\"AuditLog\"','DELETE'),(SELECT count(*) FROM \"_prisma_migrations\" WHERE finished_at IS NOT NULL)");
-  assert.match(role.trim(), /^f\|f\|12$/);
-  console.log('Twelve migrations applied with runtime DDL and audit deletion denied');
+  assert.equal(role.trim(), previousRelease ? 'f|f|12' : 'f|f|13');
+  console.log('Migrations applied with runtime DDL and audit deletion denied');
 
   const transaction = compose('exec', '-T', 'auth', 'node', 'scripts/run.mjs', '-e',
     'const { prisma } = require("./runtime/db"); prisma.$transaction(tx => tx.$queryRawUnsafe("SELECT 1::int AS ok FROM pg_sleep(6)")).then(([row]) => { console.log(row.ok); }).catch(error => { console.error(error.code ?? error.name); process.exitCode = 1; }).finally(() => prisma.$disconnect());');
@@ -247,8 +256,14 @@ async function main() {
         "const fs=require('node:fs');const read=n=>fs.readFileSync('/setup/secrets/'+n,'utf8').trim();console.log(JSON.stringify({...JSON.parse(read('auth-keys.json')),DATABASE_URL:'postgresql://auth_runtime:'+read('runtime-db-password')+'@db:5432/auth',REDIS_URL:'redis://redis:6379',LDAP_BIND_PASSWORD:read('ldap-password')}));"));
       writeFileSync(join(dirname(config), 'orchestrator.env'),
         Object.entries(fixture).map(([k,v]) => k + "='" + v + "'").join('\n') + '\n', { mode: 0o600 });
+      if (previousRelease) {
+        compose('stop', 'auth');
+        args.splice(-2);
+        compose('run', '--rm', '--no-deps', 'migrate');
+      }
       args.push('-f', 'tests/compose.environment.yaml');
       compose('up', '-d', '--wait', '--no-deps', '--force-recreate', 'auth');
+      assert.equal(compose('exec', '-T', 'auth', 'node', '-p', 'process.env.APP_REVISION').trim(), readFileSync('VERSION','utf8').trim());
       const processIdentity = compose('exec', '-T', 'auth', 'node', '-e',
         "console.log(process.getuid(),require('node:fs').existsSync('/run/secrets/auth_keys'))").trim();
       assert.equal(processIdentity, '1001 false');

@@ -29,7 +29,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx playwright install --with-deps chromium
+      - uses: actions/checkout@v5
+        with:
+          ref: 7ea3363907bb9092e2d6d860ca7e5d07404fcf8a
+          path: .previous-ad
+          persist-credentials: false
+      - run: sh .previous-ad/scripts/load-images.sh
       - run: node tests/acceptance.mjs
+        env:
+          AUTH_TEST_AD_PREVIOUS_RELEASE: 0.1.0-rc.4
+      - run: node tests/local-bookstack.mjs
 
       - name: Package tested images
         if: startsWith(github.ref, 'refs/tags/v')

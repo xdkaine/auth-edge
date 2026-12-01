@@ -24,8 +24,8 @@ function credentialJSON(credential) {
  return {id:credential.id,rawId:encode64(credential.rawId),type:credential.type,response,clientExtensionResults:credential.getClientExtensionResults(),authenticatorAttachment:credential.authenticatorAttachment||undefined};
 }
 `;
-function passkeyMarkup(base) {
-    return `<section aria-label="Passkey sign-in"><p>Use your fingerprint, face or device PIN to sign in.</p><button id="passkey-signin" type="button" data-base="${base}">Sign in with passkey</button><button id="passkey-continue" type="button" hidden>Continue verified sign-in</button><p id="passkey-status" role="status" aria-live="polite"></p><p><a href="/recover">Lost your sign-in methods? Use a backup code</a></p></section><script src="/mfa/passkey.js" defer></script>`;
+function passkeyMarkup(base, local = false) {
+    return `<section aria-label="Passkey sign-in"><p>Use your fingerprint, face or device PIN to sign in.</p><button id="passkey-signin" type="button" data-base="${base}">Sign in with passkey</button><button id="passkey-continue" type="button" hidden>Continue verified sign-in</button><p id="passkey-status" role="status" aria-live="polite"></p><p><a href="/recover">${local ? 'Recover your local account' : 'Lost your sign-in methods? Use a backup code'}</a></p></section><script src="/mfa/passkey.js" defer></script>`;
 }
 exports.PASSKEY_JS = exports.WEBAUTHN_JS + String.raw `
 (() => {

@@ -241,6 +241,13 @@ model MfaFactor {
   @@index([principalId, revokedAt])
 }
 
+model AuthLocalIdentity {
+  id          String  @id
+  username    String  @unique
+  displayName String
+  enabled     Boolean @default(true)
+}
+
 model MfaEnrollmentGrant {
   tokenHash String @id
   principalId String

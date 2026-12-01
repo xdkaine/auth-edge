@@ -157,6 +157,9 @@ function showsPasskey(context) {
 function loginFormMarkup(uid, siteKey, context) {
     const describedBy = context.errorMessage ? ' aria-describedby="sign-in-error"' : '';
     const providers = context.enabledProviders ?? ['ad'];
+    if (context.enabledProviders?.includes('local')) {
+        return require('../lib/local-pages.cjs').signIn('/interaction/' + escapeHtml(uid) + '/passkey');
+    }
     const credentials = providers.includes('ad') ? `<form method="post" action="/interaction/${escapeHtml(uid)}" id="login-form">
         <label for="username">Username</label>
         <input type="text" id="username" name="username" value="${escapeHtml(context.username ?? '')}" autocomplete="username"${describedBy} required autofocus>

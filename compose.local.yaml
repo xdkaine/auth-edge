@@ -1,0 +1,8 @@
+services:
+  setup:
+    environment:
+      AUTH_ENABLED_PROVIDERS: local
+  auth:
+    environment:
+      AUTH_ENABLED_PROVIDERS: local
+    secrets: !override [runtime_db_password, auth_keys]

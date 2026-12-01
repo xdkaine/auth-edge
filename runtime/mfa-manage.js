@@ -14,7 +14,7 @@ async function main() {
     if (config.allowInvalidCertificates || config.allowInsecureTransport)
         throw new Error('Verified LDAPS required');
     const username = rawUsername.trim().toLowerCase();
-    const ad = await (0, ldap_1.loadAdAdminState)(config, username);
+    const ad = await require('../lib/local-accounts.cjs').identityState(config, username);
     if (!ad.ok || !ad.directoryId || ad.disabled || ad.locked || ad.expired)
         throw new Error('Active directory identity could not be verified');
     const owner = (0, mfa_1.principalId)(config, ad.directoryId);

@@ -16,12 +16,12 @@ Docker Compose runs Auth, PostgreSQL, Redis, and Caddy together. Each installati
 
 ### 1. Download and unpack
 
-Download `auth-edge-v0.1.0-rc.5.tar.gz` and `SHA256SUMS` from the [v0.1.0-rc.5 release](https://github.com/xdkaine/auth-edge/releases/tag/v0.1.0-rc.5) into the same directory. Verify the source bundle before extraction. The image loader checks the architecture-specific archive separately.
+Download `auth-edge-v0.1.0-rc.6.tar.gz` and `SHA256SUMS` from the [v0.1.0-rc.6 release](https://github.com/xdkaine/auth-edge/releases/tag/v0.1.0-rc.6) into the same directory. Verify the source bundle before extraction. The image loader checks the architecture-specific archive separately.
 
 ```sh
 sha256sum --ignore-missing -c SHA256SUMS &&
-  tar -xzf auth-edge-v0.1.0-rc.5.tar.gz &&
-  cd auth-edge-v0.1.0-rc.5 &&
+  tar -xzf auth-edge-v0.1.0-rc.6.tar.gz &&
+  cd auth-edge-v0.1.0-rc.6 &&
   cp .env.example .env
 ```
 

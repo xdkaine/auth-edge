@@ -28,7 +28,7 @@ const jsonHeaders = { 'Content-Type': 'application/json', 'Cache-Control': 'no-s
 const validId = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{43}$/.test(id);
 function principalId(config, guid) {
     if (!/^[a-f0-9]{32}$/.test(guid))
-        throw new Error('Stable AD identity unavailable');
+        throw new Error('Stable account identity unavailable');
     if (require('../lib/local-accounts.cjs').localMode(config))
         return (0, mfa_crypto_1.digest)('local-passkey\0' + config.issuer + '\0' + guid);
     return (0, mfa_crypto_1.digest)(`${config.ldapDomain.toLowerCase()}\0${config.ldapSearchBase.toLowerCase()}\0${guid}`);
@@ -128,7 +128,7 @@ class MfaService {
         catch {
             await db_1.prisma.auditLog.create({ data: { action: 'PASSKEY_SIGNIN_FAILED', username: 'anonymous', category: 'authentication', eventKind: 'security', actorType: 'anonymous', outcome: 'denied', success: false } }).catch(() => { });
             if (!res.headersSent)
-                res.writeHead(400, jsonHeaders).end(JSON.stringify({ error: 'Passkey sign-in could not be verified. Try again or use password and authenticator.' }));
+                res.writeHead(400, jsonHeaders).end(JSON.stringify({ error: 'Passkey sign-in could not be verified. Try again or open account recovery.' }));
         }
         return true;
     }

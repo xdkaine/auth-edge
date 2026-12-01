@@ -30,11 +30,11 @@ docker compose exec -e AUTH_MFA_OPERATOR=operator auth \
 
 Open `/account/activate` on your issuer, enter the one-time code and choose **Register passkey**. Verify the new passkey to finish. Open `/admin` from your management network and use your passkey. To enroll an ordinary user, repeat the invite command with their email and display name and deliver their code privately. Administrative access requires an explicit entry in `AUTH_ADMIN_USERNAMES`.
 
-Each invitation expires after 15 minutes, can enroll one credential and replaces any outstanding invitation for that user. Users can add a second passkey from **Account security → Manage passkeys**. If a credential is lost, verify the user's identity. Use the following command to revoke their existing factors and invalidate outstanding enrollment codes, then run the invite command again.
+Each invitation expires after 15 minutes, can enroll one credential and replaces any outstanding invitation for that user. Users can add a second passkey from **Account security → Manage passkeys**. If a credential is lost, verify the user's identity. Use the following command to revoke existing factors, invalidate outstanding enrollment codes and issue a replacement invitation in one transaction. Deliver the replacement code privately.
 
 ```sh
 docker compose exec -e AUTH_MFA_OPERATOR=operator auth \
-  node scripts/run.mjs runtime/mfa-manage.js revoke-all reader@example.com
+  node scripts/run.mjs lib/local-manage.cjs recover reader@example.com
 ```
 
 To offboard an account, run:

@@ -38,7 +38,15 @@ jobs:
       - run: node tests/acceptance.mjs
         env:
           AUTH_TEST_AD_PREVIOUS_RELEASE: 0.1.0-rc.4
+      - uses: actions/checkout@v5
+        with:
+          ref: 3c4afa7746ea573be122fa4c1c90659fdddd0d4f
+          path: .previous-local
+          persist-credentials: false
+      - run: sh .previous-local/scripts/load-images.sh
       - run: node tests/local-bookstack.mjs
+        env:
+          AUTH_TEST_PREVIOUS_RELEASE: 0.1.0-rc.5
 
       - name: Package tested images
         if: startsWith(github.ref, 'refs/tags/v')

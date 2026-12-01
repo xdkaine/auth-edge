@@ -114,9 +114,10 @@ function loadConfig() {
         (enabledProviders.includes('ad') || truthy('AUTH_ADMIN_LOCAL_RECOVERY_ENABLED'));
     const mfa = (0, mfa_config_1.loadMfaConfig)(required('AUTH_ISSUER'));
     if (enabledProviders.includes('local')) {
+        const admins = optional('AUTH_ADMIN_USERNAMES').split(',').map(name => name.trim().toLowerCase());
         if (enabledProviders.length !== 1 || !mfa.required || truthy('AUTH_ADMIN_LOCAL_RECOVERY_ENABLED')
-            || !optional('AUTH_ADMIN_USERNAMES') || mfa.allowTotp || mfa.duo || mfa.webPush || optional('AUTH_SHARED_MFA_ROLE'))
-            throw new Error('Local accounts require a dedicated passkey issuer and a named administrator');
+            || !admins.every(require('../lib/local-accounts.cjs').validEmail) || mfa.allowTotp || mfa.duo || mfa.webPush || optional('AUTH_SHARED_MFA_ROLE'))
+            throw new Error('Local accounts require passkey-only sign-in and an administrator email in AUTH_ADMIN_USERNAMES');
     } else if (mfa.required && (enabledProviders.length !== 1 || enabledProviders[0] !== 'ad'
         || allowInsecureTransport || truthy('LDAP_ALLOW_INVALID_CERTS')
         || !optional('LDAP_BIND_DN') || !optional('LDAP_BIND_PASSWORD')

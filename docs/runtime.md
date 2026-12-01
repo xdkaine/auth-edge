@@ -1,6 +1,6 @@
 # Runtime source
 
-The initial release starts from a 104-module production baseline. The files under `runtime/` are the build inputs. The build copies them directly into the application image and verifies their SHA-256 hashes.
+The initial release starts from a 104-module production baseline. The build copies the files under `runtime/` into the application image and verifies their SHA-256 hashes. The `lib/` directory also contains product code, including local account enrollment and lifecycle management.
 
 `runtime-baseline.json` pins the source baseline. `runtime-portability.json` records the exact changes for independent installations. This keeps configuration changes reviewable without rebuilding from the older TypeScript tree or copying operational history. Future changes should be implemented in the maintained product source and reviewed with existing login, policy, and recovery behavior in mind.
 

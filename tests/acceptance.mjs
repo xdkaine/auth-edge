@@ -21,7 +21,11 @@ const clientId = 'acceptance';
 const config = join(state, 'test.env');
 const args = ['compose', '-p', project, '--env-file', config, '-f', 'compose.yaml', '-f', 'compose.build.yaml', '-f', 'tests/compose.acceptance.yaml'];
 const previousRelease = process.env.AUTH_TEST_AD_PREVIOUS_RELEASE;
-if (previousRelease) assert.equal(previousRelease, '0.1.0-rc.4');
+const previousDir = resolve(process.env.AUTH_TEST_AD_PREVIOUS_DIR || '.previous-ad');
+if (previousRelease) {
+  assert.equal(previousRelease, '0.1.0-rc.4');
+  assert.equal(readFileSync(join(previousDir, 'VERSION'), 'utf8').trim(), previousRelease);
+}
 
 const dockerEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(?:AUTH_|LDAP_|OIDC_|COMPOSE_)/i.test(key)));
 
@@ -57,17 +61,15 @@ const readSecret = (name) => readFileSync(join(state, 'secrets', name), 'utf8').
 async function main() {
   if (!existing) {
     prepare();
+    if (previousRelease) {
+      compose('build', 'auth', 'migrate', 'directory');
+      for (const file of ['compose.yaml', 'compose.build.yaml']) args[args.indexOf(file)] = join(previousDir, file);
+    }
     console.log(compose('run', '--rm', '--no-deps', 'setup').trim());
     const before = keyHash();
     assert.match(compose('run', '--rm', '--no-deps', 'setup'), /Kept auth-keys.json/);
     assert.equal(keyHash(), before);
     console.log('Building the app and starting a fresh Compose project');
-    if (previousRelease) {
-      compose('build', 'auth', 'migrate', 'directory');
-      const overlay = join(state, 'previous.yaml');
-      writeFileSync(overlay, 'services:\n  auth:\n    image: auth-edge:' + previousRelease + '\n  migrate:\n    image: auth-edge-migrate:' + previousRelease + '\n');
-      args.push('-f', overlay);
-    }
     execFileSync('docker', [...args, 'up', previousRelease ? '--no-build' : '--build', '--detach', '--wait', '--wait-timeout', '420'], { env: dockerEnv, stdio: 'inherit' });
     if (previousRelease) assert.equal(compose('exec', '-T', 'auth', 'node', '-p', 'process.env.APP_REVISION').trim(), previousRelease);
   }
@@ -258,7 +260,7 @@ async function main() {
         Object.entries(fixture).map(([k,v]) => k + "='" + v + "'").join('\n') + '\n', { mode: 0o600 });
       if (previousRelease) {
         compose('stop', 'auth');
-        args.splice(-2);
+        for (const file of ['compose.yaml', 'compose.build.yaml']) args[args.indexOf(join(previousDir, file))] = file;
         compose('run', '--rm', '--no-deps', 'migrate');
       }
       args.push('-f', 'tests/compose.environment.yaml');

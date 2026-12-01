@@ -451,7 +451,7 @@ async function completeAdminLogin(req, res, config, redis, username, viaGroup, r
             'Cache-Control': 'no-store',
             'Set-Cookie': [sessionSetCookie(token, config), '__Host-auth_admin_pause=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'],
         });
-        res.end(JSON.stringify({ ok: true }));
+        res.end(JSON.stringify({ ok: true, redirect: '/admin' }));
         return;
     }
     res.writeHead(303, {

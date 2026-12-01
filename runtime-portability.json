@@ -133,7 +133,7 @@
   },
   "admin-auth.js": {
     "reason": "Support passkey-only local identities alongside the AD installation mode.",
-    "sha256": "80a012e4aa23b24d74fef333eafb845b31af1fb743884d10d4cf0d4b74505d16"
+    "sha256": "03c318c792536a2bd867d4ca91cac57436b25c264ae9811ab811b22174700f37"
   },
   "mfa-manage.js": {
     "reason": "Support passkey-only local identities alongside the AD installation mode.",

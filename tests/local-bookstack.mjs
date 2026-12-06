@@ -141,7 +141,22 @@ async function verifyLocalUpgrade(reader,ca,release) {
   run('up','-d','--no-build','--wait','--no-deps','--force-recreate','auth');
   assert.equal(release(),version);
   assert.deepEqual(await keys(),before);
+  await reader.context.clearCookies();
+  await reader.page.goto(auth+'/account');
+  await reader.page.locator('#passkey-signin').click();
+  await reader.page.getByRole('link',{name:'Profile picture'}).click();
+  await reader.page.locator('input[type=file]').setInputFiles({
+    name:'reader.png', mimeType:'image/png', buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAIAAADZF8uwAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFUlEQVQYlWNQqjhAEDGMKmIYhEEAAHl0wqEew1mpAAAAAElFTkSuQmCC','base64'),
+  });
+  await reader.page.getByRole('button',{name:'Save picture'}).click();
+  const preview = reader.page.getByAltText('Current profile picture');
+  await preview.waitFor();
+  assert.equal(await preview.evaluate(img => img.decode().then(() => img.naturalWidth)),256);
   assert.equal(await bookLogin(reader.page,reader.context),id);
+  const avatar = reader.page.locator('img[src*="/uploads/images/user/"]').first();
+  await avatar.waitFor();
+  assert.ok(await avatar.evaluate(img => img.decode().then(() => img.naturalWidth > 0)));
+  console.log('BookStack imported and rendered the profile picture from Auth Edge.');
   console.log((previous?'Upgrade '+previous+' to '+version:'Image replacement')+' preserved the passkey, signing keys, OIDC client and BookStack account.');
   // Recovery invalidates the original credential while retaining the BookStack identity.
   const replacement=invitation(user,undefined,'recover');

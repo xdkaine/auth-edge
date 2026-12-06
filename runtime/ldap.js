@@ -8,6 +8,7 @@ exports.authenticateAd = authenticateAd;
 exports.changeAdPasswordWithCurrent = changeAdPasswordWithCurrent;
 exports.loadAdGroupMembership = loadAdGroupMembership;
 exports.loadAdAdminState = loadAdAdminState;
+exports.readAdPicture = readAdPicture;
 const {adGuid}=require('./ad-identity');
 const tls_1 = __importDefault(require("tls"));
 const ldapts_1 = require("ldapts");
@@ -372,6 +373,25 @@ function adExpired(value) {
     }
     catch {
         return true;
+    }
+}
+
+async function readAdPicture(config, subject) {
+    // Resolve only a verified, namespaced GUID. Photo access uses the read-only service bind.
+    adGuid(config, subject);
+    const client = (0, ldap_failover_1.createDirectoryClient)(config, {
+        url: config.ldapUrl, tlsOptions: tlsOptions(config), timeout: 3000, connectTimeout: 2000,
+    });
+    try {
+        await client.bind(config.ldapBindDn, config.ldapBindPassword);
+        const { searchEntries } = await client.search(config.ldapSearchBase, {
+            scope: 'sub', filter: adminDirectoryFilter(config, subject),
+            attributes: ['thumbnailPhoto'], explicitBufferAttributes: ['thumbnailPhoto'], sizeLimit: 1,
+        });
+        const photo = searchEntries[0]?.thumbnailPhoto;
+        return Buffer.isBuffer(photo) && photo.length <= 102400 ? photo : null;
+    } finally {
+        await client.unbind().catch(() => {});
     }
 }
 

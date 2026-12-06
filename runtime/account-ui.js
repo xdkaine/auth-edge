@@ -6,7 +6,7 @@ exports.accountNavigation = accountNavigation;
 exports.accountOverview = accountOverview;
 const render_1 = require("./render");
 const sections = [
-    ['overview', '/account', 'Overview'],
+    ['overview', '/account', 'Overview'], ['picture', '/account/picture', 'Profile picture'],
     ['sessions','/account/sessions','Sign-in & sessions'], ['passkeys', '/account/passkeys', 'Passkeys'], ['password', '/account/password', 'Password'],
     ['recovery', '/account/recovery-codes', 'Backup codes'], ['mail', '/account/app-passwords', 'Mail app passwords'],
 ];

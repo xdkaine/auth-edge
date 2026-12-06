@@ -23,7 +23,7 @@ const args = ['compose', '-p', project, '--env-file', config, '-f', 'compose.yam
 const previousRelease = process.env.AUTH_TEST_AD_PREVIOUS_RELEASE;
 const previousDir = resolve(process.env.AUTH_TEST_AD_PREVIOUS_DIR || '.previous-ad');
 if (previousRelease) {
-  assert.ok(['0.1.0-rc.4','0.1.0-rc.6'].includes(previousRelease));
+  assert.ok(['0.1.0-rc.4','0.1.0-rc.6','0.1.0-rc.7'].includes(previousRelease));
   assert.equal(readFileSync(join(previousDir, 'VERSION'), 'utf8').trim(), previousRelease);
 }
 
@@ -91,7 +91,7 @@ async function main() {
       headers: { Host: new URL(issuer).host, ...headers }, timeout: 10000 }, (res) => {
       const chunks = [];
       res.on('data', (data) => chunks.push(data));
-      res.on('end', () => done({ status: res.statusCode, body: Buffer.concat(chunks).toString() }));
+      res.on('end', () => done({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString() }));
       res.on('error', reject);
     });
     req.on('timeout', () => req.destroy(new Error('Local HTTPS request timed out')));
@@ -116,6 +116,7 @@ async function main() {
   assert.equal(metadata.status, 200);
   const discovery = JSON.parse(metadata.body);
   assert.equal(discovery.issuer, issuer);
+  if (!previousRelease) assert.ok(discovery.claims_supported.includes('picture'));
   assert.ok(discovery.code_challenge_methods_supported.includes('S256'));
   const jwks = await https(new URL(discovery.jwks_uri).pathname);
   assert.equal(jwks.status, 200);
@@ -126,7 +127,7 @@ async function main() {
 
   const role = compose('exec', '-T', 'db', 'psql', '-U', 'auth_owner', '-d', 'auth', '-Atc',
     "SELECT has_schema_privilege('auth_runtime','public','CREATE'),has_table_privilege('auth_runtime','\"AuditLog\"','DELETE'),(SELECT count(*) FROM \"_prisma_migrations\" WHERE finished_at IS NOT NULL)");
-  assert.equal(role.trim(), previousRelease === '0.1.0-rc.4' ? 'f|f|12' : 'f|f|13');
+  assert.equal(role.trim(), previousRelease === '0.1.0-rc.4' ? 'f|f|12' : previousRelease ? 'f|f|13' : 'f|f|14');
   console.log('Migrations applied with runtime DDL and audit deletion denied');
 
   const transaction = compose('exec', '-T', 'auth', 'node', 'scripts/run.mjs', '-e',
@@ -188,7 +189,19 @@ async function main() {
         body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: verifier }).toString(),
       });
       assert.equal(tokens.status, 200, 'Exchange the authorization code with its PKCE verifier');
-      const { id_token: idToken } = JSON.parse(tokens.body);
+      const { id_token: idToken, access_token: accessToken } = JSON.parse(tokens.body);
+      const currentDiscovery = JSON.parse((await https('/.well-known/openid-configuration')).body);
+      if (currentDiscovery.claims_supported.includes('picture')) {
+        const info = await https(new URL(discovery.userinfo_endpoint).pathname, { headers: { Authorization: 'Bearer ' + accessToken } });
+        assert.equal(info.status, 200);
+        const picture = new URL(JSON.parse(info.body).picture);
+        assert.equal(picture.origin, issuer);
+        assert.match(picture.pathname, /^\/profile-pictures\/[\w-]{43}\.jpg$/);
+        const photo = await https(picture.pathname);
+        assert.equal(photo.status, 200);
+        assert.equal(photo.headers['content-type'], 'image/jpeg');
+        console.log('Verified directory thumbnail through authenticated UserInfo and a cookie-free JPEG fetch');
+      }
       const [head, payload, signature] = idToken.split('.');
       const header = JSON.parse(Buffer.from(head, 'base64url'));
       const claims = JSON.parse(Buffer.from(payload, 'base64url'));

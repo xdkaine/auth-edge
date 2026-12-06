@@ -4,6 +4,8 @@ Give your apps a shared sign-in page with passkeys. Each installation can manage
 
 Auth Edge is a self-hosted, single-issuer identity provider. For an installation without Active Directory, follow [Install with local accounts and connect BookStack](docs/local-accounts.md). For federation, follow [Sign in through Entra ID or Keycloak](docs/upstream-oidc.md). For an AD-backed installation, follow the steps below. [Customization guide](docs/customization.md)
 
+For profile picture uploads, AD photo sync and relying-party settings, see [Profile pictures](docs/profile-pictures.md).
+
 ## Before you start
 
 - **Docker host.** Use Linux with Docker Engine 25 or newer and Docker Compose 2.20.2 or newer. Release images are available for Linux amd64 and arm64.
@@ -16,12 +18,12 @@ Docker Compose runs Auth, PostgreSQL, Redis, and Caddy together. Each installati
 
 ### 1. Download and unpack
 
-Download `auth-edge-v0.1.0-rc.7.tar.gz` and `SHA256SUMS` from the [v0.1.0-rc.7 release](https://github.com/xdkaine/auth-edge/releases/tag/v0.1.0-rc.7) into the same directory. Verify the source bundle before extraction. The image loader checks the architecture-specific archive separately.
+Download `auth-edge-v0.1.0-rc.8.tar.gz` and `SHA256SUMS` from the [v0.1.0-rc.8 release](https://github.com/xdkaine/auth-edge/releases/tag/v0.1.0-rc.8) into the same directory. Verify the source bundle before extraction. The image loader checks the architecture-specific archive separately.
 
 ```sh
 sha256sum --ignore-missing -c SHA256SUMS &&
-  tar -xzf auth-edge-v0.1.0-rc.7.tar.gz &&
-  cd auth-edge-v0.1.0-rc.7 &&
+  tar -xzf auth-edge-v0.1.0-rc.8.tar.gz &&
+  cd auth-edge-v0.1.0-rc.8 &&
   cp .env.example .env
 ```
 

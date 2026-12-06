@@ -42,6 +42,8 @@ services:
       OIDC_ISSUER: https://auth.example.test:${AUTH_TEST_PORT}
       OIDC_ISSUER_DISCOVER: "true"
       OIDC_NAME: Auth Edge
+      OIDC_FETCH_AVATAR: "true"
+      ALLOWED_SSR_HOSTS: "https://auth.example.test:${AUTH_TEST_PORT}"
     volumes:
       - books-config:/config
       - ${AUTH_INSTANCE_DIR}/config/test-ca.pem:/etc/ssl/certs/auth-test.pem:ro

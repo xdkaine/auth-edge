@@ -1,5 +1,6 @@
 "use strict";
 const { displayName } = require('../lib/instance.cjs');
+const pictures = require('../lib/profile-pictures.cjs');
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -1330,6 +1331,7 @@ async function main() {
         checkMfa: (accountId, uid, proof) => mfa.validateOidc(accountId, uid, proof),
         checkWindows: (accountId,uid,clientId,proof)=>windows.validate(accountId,uid,clientId,proof),
         verifiedSubject: broker_identity_1.providerSubjectForAccount,
+        picture: async id => pictures.urlFor(config.issuer, await pictures.currentPicture(pictures.pictureStore(config, redis), id)),
     }, 
     // One keypair for everything the provider signs AND for back-channel
     // logout tokens (admin destroy emitter); RPs verify both via jwks_uri.
@@ -1381,6 +1383,10 @@ async function main() {
                 return;
             }
             const path = url.pathname;
+            if (path.startsWith('/profile-pictures/')) {
+                await pictures.serve(req, res, path, db_1.prisma.authProfilePicture);
+                return;
+            }
             if (require('../lib/local-accounts.cjs').localMode(config) &&
                 await require('../lib/local-pages.cjs').handle(req, res, path, config, redis, mfa)) return;
             if(await windows.handle(req,res,provider,(details,identity,current)=>finishWindows(req,res,details,identity,current)))return;

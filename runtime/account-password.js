@@ -77,7 +77,7 @@ async function handleAccountPassword(req, res, config, redis, mfa) {
     if(req.method==='GET' && path==='/account/passkeys/client.js'){require('./account-passkeys.cjs').script(res);return true;}
     if (await (0, mail_app_passwords_1.handleMailPasswordVerification)(req, res, config, redis))
         return true;
-    if (!['/account/passkeys', '/account/passkeys/add', '/account/passkeys/options', '/account/passkeys/verify', '/account/passkeys/cancel', '/account', '/account/login', '/account/password', '/account/logout', '/recover', '/recover/login', '/account/recovery-codes', '/account/app-passwords', '/account/app-passwords/create', '/account/app-passwords/revoke', '/account/verify'].includes(path))
+    if (!['/account/picture', '/account/picture/remove', '/account/passkeys', '/account/passkeys/add', '/account/passkeys/options', '/account/passkeys/verify', '/account/passkeys/cancel', '/account', '/account/login', '/account/password', '/account/logout', '/recover', '/recover/login', '/account/recovery-codes', '/account/app-passwords', '/account/app-passwords/create', '/account/app-passwords/revoke', '/account/verify'].includes(path))
         return false;
     let attemptedUsername = 'anonymous';
     try {
@@ -86,7 +86,10 @@ async function handleAccountPassword(req, res, config, redis, mfa) {
         const method = req.method ?? 'GET';
         if (method !== 'GET' && method !== 'POST')
             throw new password_service_1.PasswordError(405, 'Method not allowed.');
-        if (method === 'POST' && (req.headers.origin !== config.mfa.origin || !((['/account/passkeys/options','/account/passkeys/verify'].includes(path) || path==='/account/passkeys/cancel'&&req.headers['content-type']?.split(';')[0]==='application/json') ? req.headers['content-type']?.split(';')[0]==='application/json' : req.headers['content-type']?.split(';')[0]==='application/x-www-form-urlencoded')))
+        const pictureUpload = path === '/account/picture' && method === 'POST';
+        if (pictureUpload && (req.headers.origin !== config.mfa.origin || req.headers['content-type']?.split(';')[0] !== 'multipart/form-data'))
+            throw new password_service_1.PasswordError(403, 'Invalid picture upload origin or format.');
+        if (method === 'POST' && !pictureUpload && (req.headers.origin !== config.mfa.origin || !((['/account/passkeys/options','/account/passkeys/verify'].includes(path) || path==='/account/passkeys/cancel'&&req.headers['content-type']?.split(';')[0]==='application/json') ? req.headers['content-type']?.split(';')[0]==='application/json' : req.headers['content-type']?.split(';')[0]==='application/x-www-form-urlencoded')))
             throw new password_service_1.PasswordError(403, 'Invalid form origin. Reopen Account security and try again.');
         const cookie = (0, httputil_1.parseCookies)(req)[COOKIE];
         const key = typeof cookie === 'string' && /^[A-Za-z0-9_-]{43}$/.test(cookie) ? PREFIX + (0, mfa_crypto_1.digest)(cookie) : '';
@@ -129,6 +132,12 @@ async function handleAccountPassword(req, res, config, redis, mfa) {
             return true;
         }
         const verified = session && await mfa.validateReceipt(session.receipt, session.username, 'account');
+        if (path === '/account/picture' || path === '/account/picture/remove') {
+            await require('../lib/profile-pictures.cjs').accountPage(req, res, {
+                config, redis, session, verified, render: body => html(res, body, 200, false, 'picture'),
+            }, path);
+            return true;
+        }
         if (path === '/account/verify') {
             if (!verified || !session || !Number.isInteger(session.credentialVersion))
                 throw new password_service_1.PasswordError(401, 'Sign in again to verify this session.');

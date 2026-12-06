@@ -32,7 +32,7 @@ try {
     GRANT SELECT, INSERT, UPDATE, DELETE ON
       "AuthAdminLocalAccount", "AuthBrandingProfile", "AuthBrandingRevision",
       "OidcClient", "ApplicationCatalogEntry", "DeviceObservation", "AdminConsoleLayout",
-      "BrokerAccount", "BrokerIdentity", "MfaPrincipal", "MfaFactor", "MfaEnrollmentGrant",
+      "BrokerAccount", "BrokerIdentity", "AuthProfilePicture", "MfaPrincipal", "MfaFactor", "MfaEnrollmentGrant",
       "AuthOperationalSample", "AuthAlertRule", "AuthAlertIncident", "AuthAlertDelivery"
     TO auth_runtime;
     GRANT SELECT, INSERT, UPDATE ON "AuthLocalIdentity" TO auth_runtime;

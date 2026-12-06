@@ -150,7 +150,7 @@ jwks) {
             // email and groups remain gated by their separately requested scopes.
             openid: ['sub', 'provider_session_expires_at', 'amr', 'k3s_groups', 'application_roles', 'app_user_id', 'app_link_version', 'app_policy_version'],
             email: ['email', 'email_verified'],
-            profile: ['name', 'preferred_username'],
+            profile: ['name', 'preferred_username', 'picture'],
             // amr is emitted by oidc-provider from the exact authenticated Session.
             // findAccount never synthesizes or defaults authentication authority.
             amr: ['amr'],
@@ -250,8 +250,10 @@ jwks) {
                 : undefined;
             return {
                 accountId: id,
-                async claims() {
+                async claims(use, scope) {
                     const access = await checkAccess();
+                    const picture = scope?.split(' ').includes('profile') && deps.picture
+                        ? await deps.picture(id).catch(() => undefined) : undefined;
                     const [steamId, discordId] = deps.verifiedSubject
                         ? await Promise.all([
                             deps.verifiedSubject(id, 'steam'), deps.verifiedSubject(id, 'discord'),
@@ -264,6 +266,7 @@ jwks) {
                         ...(access.appAccount ?? {}),
                         ...(providerSessionExpiresAt ? { provider_session_expires_at: providerSessionExpiresAt } : {}),
                         preferred_username: cached.preferredUsername ?? id,
+                        ...(picture ? { picture } : {}),
                         ...(cached.email ? { email: cached.email } : {}),
                         ...(cached.email && cached.emailVerified ? { email_verified: true } : {}),
                         ...(cached.name ? { name: cached.name } : {}),

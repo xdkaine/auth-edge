@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node runtime/index.js",
     "build": "node scripts/verify-runtime.mjs",
+    "pretest": "npm run prisma:generate",
     "test": "node --test tests/*.test.mjs",
     "jwks:generate": "node scripts/generate-jwks.mjs",
     "prisma:generate": "prisma generate"

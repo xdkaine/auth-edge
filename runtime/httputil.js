@@ -1,6 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.protectResponse = protectResponse;
+exports.useIssuerHost = useIssuerHost;
+// Koa uses the incoming authority for absolute OIDC links. This service has one issuer.
+function useIssuerHost(req, issuerHost) {
+    if (!req.url?.startsWith('/') || req.url.startsWith('//') || req.url.startsWith('/\\')) return false;
+    req.headers.host = issuerHost;
+    delete req.headers['x-forwarded-host'];
+    return true;
+}
 exports.clientIp = clientIp;
 exports.readRawBody = readRawBody;
 exports.parseCookies = parseCookies;

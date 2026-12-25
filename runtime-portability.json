@@ -76,8 +76,8 @@
     "reason": "Load operator-defined private directory entries and apply verified audience visibility."
   },
   "index.js": {
-    "sha256": "b8c01dd4ec338fbd0ec0fb4e9f896d843552261af78ce8e71c4a12d436d1eaa6",
-    "reason": "Select the configured public or private directory, remove installation-specific defaults, and use the instance name. Support passkey-only local identities alongside the AD installation mode. Support operator-configured upstream OIDC sign-in. Serve normalized profile photos from the configured issuer."
+    "sha256": "40c49eec4ce290e1289c6836615c39516c0e590becc01aefbdcc3fcb739911f3",
+    "reason": "Select the configured public or private directory, remove installation-specific defaults, and use the instance name. Support passkey-only local identities alongside the AD installation mode. Support operator-configured upstream OIDC sign-in. Serve normalized profile photos from the configured issuer. Use the configured issuer host for OIDC links regardless of proxy headers."
   },
   "mail-app-passwords.js": {
     "sha256": "6591e46717a7ac6d2152729c937e721bf18b4643603dc789da90d2b667c54c3c",
@@ -150,5 +150,9 @@
   "ldap.js": {
     "sha256": "b1bc37ff71be8bcc1431cb1f02f83d3030dce41ab06dcbc549ded72711733cf1",
     "reason": "Read optional AD profile pictures by immutable directory identity."
+  },
+  "httputil.js": {
+    "sha256": "dd375caeefe5c0f99c9f6a98e286f2331357b1f32bcd775aec246e8ef1558fdf",
+    "reason": "Use the configured issuer host for OIDC links regardless of proxy headers."
   }
 }

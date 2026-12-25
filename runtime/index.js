@@ -1370,8 +1370,13 @@ async function main() {
         console.error('[auth] session ttl cache boot load failed', error);
     });
     (0, device_risk_runtime_1.startDeviceRetention)(config);
+    const issuerHost = new URL(config.issuer).host;
     const server = node_http_1.default.createServer((req, res) => (0, turnstile_context_1.withTurnstileRequest)(req, config, async () => {
         (0, httputil_1.protectResponse)(res, config.issuer);
+        if (!(0, httputil_1.useIssuerHost)(req, issuerHost)) {
+            res.writeHead(400, { 'Cache-Control': 'no-store' }).end();
+            return;
+        }
         res.setHeader('X-Request-ID', (0, request_observability_1.currentRequestEvidence)()?.requestId ?? (0, node_crypto_1.randomUUID)());
         try {
             let url;

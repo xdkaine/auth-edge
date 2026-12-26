@@ -100,6 +100,9 @@ async function waitForBookStack(page){
   }
 }
 async function bookLogin(page, context){
+  // Finish the previous page before clearing its session. Late account requests
+  // must not repopulate cookies and skip the interactive OIDC sign-in.
+  await page.goto('about:blank');
   await context.clearCookies();
   await waitForBookStack(page);
   await page.locator('form[action$="/oidc/login"] button').click();

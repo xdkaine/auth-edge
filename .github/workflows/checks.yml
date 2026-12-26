@@ -30,24 +30,48 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npx playwright install --with-deps chromium
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: 75636f85668f6091d9f66601fb0e8c7e54281c62
           path: .previous-release
           persist-credentials: false
-      - run: sh .previous-release/scripts/load-images.sh
-      - run: node tests/acceptance.mjs
+      - name: Prepare browsers and both image versions in parallel
+        env:
+          AUTH_HOST: auth.localhost
+          AUTH_INSTANCE_DIR: ${{ runner.temp }}
+        run: |
+          npx playwright install --with-deps chromium &
+          browser=$!
+          sh .previous-release/scripts/load-images.sh &
+          previous=$!
+          docker compose -f compose.yaml -f compose.build.yaml -f tests/compose.acceptance.yaml build auth migrate directory &
+          current=$!
+          failed=0
+          wait "$browser" || failed=1
+          wait "$previous" || failed=1
+          wait "$current" || failed=1
+          exit "$failed"
+
+      - name: Test AD upgrade, local BookStack upgrade and upstream Keycloak
         env:
           AUTH_TEST_AD_PREVIOUS_RELEASE: 0.1.0-rc.7
           AUTH_TEST_AD_PREVIOUS_DIR: .previous-release
-      - run: node tests/local-bookstack.mjs
-        env:
           AUTH_TEST_PREVIOUS_RELEASE: 0.1.0-rc.7
           AUTH_TEST_PREVIOUS_DIR: .previous-release
-
-      - name: Test upstream Keycloak with BookStack
-        run: node tests/local-bookstack.mjs --upstream
+        run: |
+          # Each suite owns a random Compose project and a separate HTTPS port.
+          AUTH_TEST_PORT=18443 node tests/acceptance.mjs --prebuilt &
+          ad=$!
+          AUTH_TEST_LOCAL_PORT=18444 node tests/local-bookstack.mjs &
+          local_books=$!
+          AUTH_TEST_LOCAL_PORT=18445 node tests/local-bookstack.mjs --upstream &
+          upstream=$!
+          # Always drain the other suites, including their cleanup, on failure.
+          failed=0
+          wait "$ad" || { echo "::error::AD upgrade failed"; failed=1; }
+          wait "$local_books" || { echo "::error::Local BookStack failed"; failed=1; }
+          wait "$upstream" || { echo "::error::Upstream Keycloak failed"; failed=1; }
+          exit "$failed"
 
       - name: Package tested images
         if: startsWith(github.ref, 'refs/tags/v')

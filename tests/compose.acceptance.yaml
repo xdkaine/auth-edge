@@ -18,6 +18,10 @@ services:
       retries: 60
       start_period: 90s
   auth:
+    # Poll sooner during fixture startup. Inherit the full readiness check,
+    # steady-state interval, timeout and retries from the release.
+    healthcheck:
+      start_interval: 2s
     depends_on:
       directory:
         condition: service_healthy

@@ -62,7 +62,8 @@ async function main() {
   if (!existing) {
     prepare();
     if (previousRelease) {
-      compose('build', 'auth', 'migrate', 'directory');
+      // CI builds these once before starting all three suites on the same runner.
+      if (!process.argv.includes('--prebuilt')) compose('build', 'auth', 'migrate', 'directory');
       for (const file of ['compose.yaml', 'compose.build.yaml']) args[args.indexOf(file)] = join(previousDir, file);
     }
     console.log(compose('run', '--rm', '--no-deps', 'setup').trim());

@@ -95,9 +95,10 @@ function bookUser(){
 async function waitForBookStack(page){
   for(let attempt=0;attempt<60;attempt++){
     const r=await page.goto(books+'/login');
-    if(r?.ok() && await page.locator('form[action$="/oidc/login"]').count())break;
+    if(r?.ok() && await page.locator('form[action$="/oidc/login"]').count())return;
     await wait(1500);
   }
+  throw new Error('BookStack did not present the OIDC login form');
 }
 async function bookLogin(page, context){
   await context.clearCookies();
@@ -130,7 +131,6 @@ async function verifyLocalUpgrade(reader,ca,release) {
   const {jwks_uri}=await metadata('/.well-known/openid-configuration');
   const keys=()=>metadata(new URL(jwks_uri).pathname);
   const before=await keys();
-  run('up','-d','--wait','--wait-timeout','200','bookstack');
   const id=await bookLogin(reader.page,reader.context);
   console.log('Local install, one-time enrollment, administrator registration and signed-in BookStack user passed.');
   run('stop','auth');
@@ -199,7 +199,8 @@ try{
       } catch(error) { if(i===89) throw error; await wait(1500); }
     }
   }
-  run('up','-d','--no-build','--wait','--wait-timeout','300','auth','caddy');
+  // MariaDB is independent of the client credentials registered below.
+  run('up','-d','--no-build','--wait','--wait-timeout','300','auth','caddy','books-db');
   const release=()=>run('exec','-T','auth','node','-p','process.env.APP_REVISION');
   assert.equal(release(),previous||version);
   const ca=run('exec','-T','caddy','cat','/data/caddy/pki/authorities/local/root.crt');
@@ -209,8 +210,10 @@ try{
   await enroll(operator.page,invitation(admin,'Library Owner'),admin);
   Object.assign(settings,await register(operator.page));save();
   console.log('Local administrator enrolled a passkey and registered BookStack through the console.');
+  // Let BookStack initialize while the local reader enrolls. Both paths still
+  // require the real OIDC login form before attempting a sign-in.
+  run('up','-d','--wait','--wait-timeout','200','bookstack');
   if (federated) {
-    run('up','-d','--wait','--wait-timeout','200','bookstack');
     await upstream.verifyUpstream({...reader,fixture,auth,books,bookUser,waitForBookStack});
   } else {
     await verifyLocalUpgrade(reader,ca,release);

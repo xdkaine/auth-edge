@@ -30,7 +30,8 @@ test('brand is shared by the service landing page and phone without changing OS 
   const invalid = spawnSync(process.execPath, ['-e', "require('./lib/instance.cjs')"], {
     env: { ...env, AUTH_DISPLAY_NAME: '<html>' }, encoding: 'utf8'
   });
-  assert.notEqual(invalid.status, 0);
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /AUTH_DISPLAY_NAME must be/);
 });
 
 test('the private service directory filters each verified audience', () => {

@@ -130,10 +130,6 @@ async function main() {
   assert.equal(role.trim(), previousRelease === '0.1.0-rc.4' ? 'f|f|12' : previousRelease ? 'f|f|13' : 'f|f|14');
   console.log('Migrations applied with runtime DDL and audit deletion denied');
 
-  const transaction = compose('exec', '-T', 'auth', 'node', 'scripts/run.mjs', '-e',
-    'const { prisma } = require("./runtime/db"); prisma.$transaction(tx => tx.$queryRawUnsafe("SELECT 1::int AS ok FROM pg_sleep(6)")).then(([row]) => { console.log(row.ok); }).catch(error => { console.error(error.code ?? error.name); process.exitCode = 1; }).finally(() => prisma.$disconnect());');
-  assert.equal(transaction.trim(), '1', 'The runtime transaction budget outlasts the former five-second deadline');
-
   const result = compose('exec', '-T', '-e', 'AUTH_MFA_OPERATOR=test-operator', 'auth',
     'node', 'scripts/run.mjs', 'runtime/mfa-manage.js', 'grant', username);
   const grant = /One-time enrollment code \(15 minutes\): ([A-Za-z0-9_-]{43})/.exec(result)?.[1];
@@ -166,7 +162,6 @@ async function main() {
     await page.locator('#username').fill(username);
     await page.locator('#password').fill(readSecret('admin-password'));
     await page.locator('form').filter({ has: page.locator('#password') }).locator('button[type=submit]').click();
-    await page.waitForLoadState('networkidle');
     await page.locator('#registration summary').click();
     await page.locator('#grant').fill(grant);
     await page.locator('#register').click();
@@ -220,7 +215,6 @@ async function main() {
       await page.locator('#username').fill(username);
       await page.locator('#password').fill(readSecret('admin-password'));
       await page.locator('form').filter({ has: page.locator('#password') }).locator('button[type=submit]').click();
-      await page.waitForLoadState('networkidle');
       await page.locator('#passkey').click();
       await page.waitForURL(url => url.pathname === '/admin');
     }
@@ -236,11 +230,17 @@ async function main() {
       body: requestBody,
     });
     let created = await register();
+    // Exercise the real transaction timeout while the issuer's MFA cooldown runs.
+    const requestedAt = performance.now();
+    const transaction = compose('exec', '-T', 'auth', 'node', 'scripts/run.mjs', '-e',
+      'const { prisma } = require("./runtime/db"); prisma.$transaction(tx => tx.$queryRawUnsafe("SELECT 1::int AS ok FROM pg_sleep(6)")).then(([row]) => { console.log(row.ok); }).catch(error => { console.error(error.code ?? error.name); process.exitCode = 1; }).finally(() => prisma.$disconnect());');
+    assert.equal(transaction.trim(), '1', 'The runtime transaction budget outlasts the former five-second deadline');
+
     if (created.status === 428) {
       const { intentId } = JSON.parse(created.body);
       assert.ok(intentId, 'The protected write returned a verification intent');
       // The issuer limits consecutive MFA transactions for the same identity to one per ten seconds.
-      await pause(10_500);
+      await pause(Math.max(0, 10_500 - (performance.now() - requestedAt)));
       const challengeUrl = await page.evaluate(async id => {
         const response = await fetch('/admin/api/verify', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -252,7 +252,6 @@ async function main() {
         return response.url;
       }, intentId);
       await page.goto(challengeUrl);
-      await page.waitForLoadState('networkidle');
       await page.locator('#passkey').click();
       await page.waitForURL(url => url.pathname === '/admin/api/verification');
       created = await register(intentId);
@@ -295,7 +294,6 @@ async function main() {
       await page.locator('#username').fill(username);
       await page.locator('#password').fill(readSecret('admin-password'));
       await page.locator('form').filter({ has: page.locator('#password') }).locator('button[type=submit]').click();
-      await page.waitForLoadState('networkidle');
       await page.locator('#passkey').click();
       await page.waitForURL(url => url.origin === clientOrigin && url.pathname === '/oidc/callback');
       const callback = new URL(page.url());

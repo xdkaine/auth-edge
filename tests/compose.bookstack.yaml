@@ -1,5 +1,9 @@
 services:
   auth:
+    # Poll sooner during fixture startup. Inherit the full readiness check,
+    # steady-state interval, timeout and retries from the release.
+    healthcheck:
+      start_interval: 2s
     environment:
       AUTH_ISSUER: https://auth.example.test:${AUTH_TEST_PORT}
   caddy:

@@ -41,4 +41,3 @@ async function main() {
     }
 }
 void main().catch(() => { console.error('Auth candidate validation failed; no credentials logged'); process.exitCode = 1; });
-//# sourceMappingURL=deployment-check.js.map

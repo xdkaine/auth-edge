@@ -155,13 +155,16 @@ async function main() {
       client_id: clientId, redirect_uri: redirect, response_type: 'code', scope: 'openid email profile',
       code_challenge: challenge, code_challenge_method: 'S256', state,
     });
-    await page.goto(authorize.href);
-    if (!(await page.locator('#username').isVisible())) {
-      await page.locator('summary').filter({ hasText: /use password/i }).first().click();
+    async function submitOidcPassword() {
+      await page.goto(authorize.href);
+      if (!(await page.locator('#username').isVisible())) {
+        await page.locator('summary').filter({ hasText: /use password/i }).first().click();
+      }
+      await page.locator('#username').fill(username);
+      await page.locator('#password').fill(readSecret('admin-password'));
+      await page.locator('form').filter({ has: page.locator('#password') }).locator('button[type=submit]').click();
     }
-    await page.locator('#username').fill(username);
-    await page.locator('#password').fill(readSecret('admin-password'));
-    await page.locator('form').filter({ has: page.locator('#password') }).locator('button[type=submit]').click();
+    await submitOidcPassword();
     await page.locator('#registration summary').click();
     await page.locator('#grant').fill(grant);
     await page.locator('#register').click();
@@ -287,13 +290,7 @@ async function main() {
       authorize.searchParams.set('client_id', client.clientId);
       authorize.searchParams.set('state', state);
       authorize.searchParams.set('code_challenge', createHash('sha256').update(verifier).digest('base64url'));
-      await page.goto(authorize.href);
-      if (!(await page.locator('#username').isVisible())) {
-        await page.locator('summary').filter({ hasText: /use password/i }).first().click();
-      }
-      await page.locator('#username').fill(username);
-      await page.locator('#password').fill(readSecret('admin-password'));
-      await page.locator('form').filter({ has: page.locator('#password') }).locator('button[type=submit]').click();
+      await submitOidcPassword();
       await page.locator('#passkey').click();
       await page.waitForURL(url => url.origin === clientOrigin && url.pathname === '/oidc/callback');
       const callback = new URL(page.url());

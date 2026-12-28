@@ -1,4 +1,5 @@
 "use strict";
+const { StringDecoder } = require("node:string_decoder");
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.protectResponse = protectResponse;
 exports.useIssuerHost = useIssuerHost;
@@ -63,18 +64,19 @@ function clientIp(req, options = {}) {
 /** Read a request body as a string, refusing bodies over `maxBytes`. */
 function readRawBody(req, maxBytes) {
     return new Promise((resolve, reject) => {
+        const decoder = new StringDecoder('utf8');
         let data = '';
         let bytes = 0;
         req.on('data', (chunk) => {
-            bytes += chunk.length;
+            bytes += Buffer.byteLength(chunk);
             if (bytes > maxBytes) {
                 reject(new Error('Request body too large'));
                 req.destroy();
                 return;
             }
-            data += chunk.toString('utf8');
+            data += decoder.write(chunk);
         });
-        req.on('end', () => resolve(data));
+        req.on('end', () => resolve(data + decoder.end()));
         req.on('error', reject);
     });
 }

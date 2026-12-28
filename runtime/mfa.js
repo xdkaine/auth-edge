@@ -12,7 +12,6 @@ const recovery_mail_1 = require("./recovery-mail");
 const server_1 = require("@simplewebauthn/server");
 const db_1 = require("./db");
 const clone_safety_1 = require("./clone-safety");
-const ldap_1 = require("./ldap");
 const mfa_crypto_1 = require("./mfa-crypto");
 const totp_qr_1 = require("./totp-qr");
 const httputil_1 = require("./httputil");

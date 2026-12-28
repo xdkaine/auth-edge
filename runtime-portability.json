@@ -8,12 +8,12 @@
     "reason": "Use the configured instance name on operator and end-user surfaces."
   },
   "account-password.js": {
-    "sha256": "88a8b1985a1f122e1694dcf24f198e68383fd4999ebe7d75454142fd3f9dd058",
-    "reason": "Use the configured instance name on operator and end-user surfaces. Manage profile pictures with the existing verified account session."
+    "sha256": "87bc8d7b1b68e0967c3362efd51e4e1740e50639eedf36338e4a78c1a3df8841",
+    "reason": "Use the configured instance name on operator and end-user surfaces. Manage profile pictures with the existing verified account session. Avoid an unused passkey UI import."
   },
   "account-signin-ui.cjs": {
-    "sha256": "a2cfa020719d6713fea7fc7edb0ddb7a8be9f37733c6aa5979970450df0b66ed",
-    "reason": "Use the configured instance name on operator and end-user surfaces."
+    "sha256": "e3d4e2f7547d11c8c8835d4a66a79daff45d2de78aef67d82a03d914be8dd806",
+    "reason": "Use the configured instance name on operator and end-user surfaces. Keep phone sign-in and session options on the account surface."
   },
   "account-ui.js": {
     "sha256": "46a2776dde7b6ad91b2d5b0bc2d87eaccf0ec0da8da1561ac1e9ebb24e79f2d7",
@@ -52,48 +52,48 @@
     "reason": "Show only configured evidence providers and monitoring clients."
   },
   "application-access.js": {
-    "reason": "Support operator-selected application role namespaces and retain stored policy compatibility. Support passkey-only local identities alongside the AD installation mode. Support operator-configured upstream OIDC sign-in.",
-    "sha256": "30d67404d128fdae0d1d90eaefa81685bdb67531542cbd5529a17688cc764a5c"
+    "reason": "Support operator-selected application role namespaces and retain stored policy compatibility. Support passkey-only local identities alongside the AD installation mode. Support operator-configured upstream OIDC sign-in. Omit the reference to an unshipped source map.",
+    "sha256": "65ee3e486bdbae6ebaa4f0c04a7721eb6d04e6841bca70d863cf8bbfc4eba765"
   },
   "branding.js": {
-    "sha256": "fae60db35f8e7d76aa9f277a0f22cc1623dfedc0de69c664e5fe76f284765eb8",
-    "reason": "Use the configured instance name on operator and end-user surfaces."
+    "sha256": "9f606f3a5769096d20f311122bb6f52bb4b452e589c33fc771bbdf166b20cd38",
+    "reason": "Use the configured instance name on operator and end-user surfaces. Omit the reference to an unshipped source map."
   },
   "config.js": {
-    "reason": "Load optional bootstrap clients from explicit operator configuration. Support passkey-only local identities alongside the AD installation mode. Support operator-configured upstream OIDC sign-in.",
-    "sha256": "c8698fe1c4c782f6a3a5119d6001d323c28397ec9775052ee500fb727553a791"
+    "reason": "Load optional bootstrap clients from explicit operator configuration. Support passkey-only local identities alongside the AD installation mode. Support operator-configured upstream OIDC sign-in. Omit the reference to an unshipped source map.",
+    "sha256": "94be83d704e0e6998d034e6730b88f712ce0e2b99f4e7ba9759344f96ac32d2b"
   },
   "db.js": {
     "sha256": "02fa8d0ac5087fe34709a616f502a2dfbaaf750c90d03702407dd2b784099202",
     "reason": "Give interactive database operations a bounded budget for cold enrollment on slower self-hosted systems."
   },
   "deployment-check.js": {
-    "sha256": "8aa95264c4988fda5a93fc69f411c7e4126f096d5cf7d83cda34d39d128f1db9",
-    "reason": "Verify an explicitly selected operator without logging the account name."
+    "sha256": "e108d0fb203f4e9d76d6819ffed956d4374573f1f2c7f6df781fb5324ac05793",
+    "reason": "Verify an explicitly selected operator without logging the account name. Omit the reference to an unshipped source map."
   },
   "edge-directory.js": {
     "sha256": "83ef8bb03991eccd576268f85741f8fbb7f1124b29184658d493a8537bac569f",
     "reason": "Load operator-defined private directory entries and apply verified audience visibility."
   },
   "index.js": {
-    "sha256": "40c49eec4ce290e1289c6836615c39516c0e590becc01aefbdcc3fcb739911f3",
-    "reason": "Select the configured public or private directory, remove installation-specific defaults, and use the instance name. Support passkey-only local identities alongside the AD installation mode. Support operator-configured upstream OIDC sign-in. Serve normalized profile photos from the configured issuer. Use the configured issuer host for OIDC links regardless of proxy headers."
+    "sha256": "8df510d3ada29520414fe1e64f628e664e4425b7007e72db9d59d8812b58a34b",
+    "reason": "Select the configured public or private directory, remove installation-specific defaults, and use the instance name. Support passkey-only local identities alongside the AD installation mode. Support operator-configured upstream OIDC sign-in. Serve normalized profile photos from the configured issuer. Use the configured issuer host for OIDC links regardless of proxy headers. Route explicit admin session reuse independently of previews and read JSON through the bounded UTF-8 decoder."
   },
   "mail-app-passwords.js": {
     "sha256": "6591e46717a7ac6d2152729c937e721bf18b4643603dc789da90d2b667c54c3c",
     "reason": "Use configured mail hosts, application groups and instance branding."
   },
   "mfa-crypto.js": {
-    "sha256": "376a7511492acc7d71db0dd376d71a0f1247f79882d735d80706e07f6fccb10c",
-    "reason": "Use the configured instance name on operator and end-user surfaces."
+    "sha256": "362d91ad9dc5393f60d888db2f3845bcac40d5fc5c3a9c9e0a30897d7b09e8cd",
+    "reason": "Use the configured instance name on operator and end-user surfaces. Omit the reference to an unshipped source map."
   },
   "mfa-ui.js": {
     "reason": "Use the configured instance name on operator and end-user surfaces. Support passkey-only local identities alongside the AD installation mode.",
     "sha256": "8beb3153e5b6f4e0ac8216fc23576f31a76b07a385d70d86a125c40369616362"
   },
   "mfa.js": {
-    "reason": "Use the configured instance name on operator and end-user surfaces. Support passkey-only local identities alongside the AD installation mode.",
-    "sha256": "49ebeb096204e24bce36a9e2835cde605405ef701e6d2429ea929b0d71526067"
+    "reason": "Use the configured instance name on operator and end-user surfaces. Support passkey-only local identities alongside the AD installation mode. Load directory support through the selected provider.",
+    "sha256": "f68f10891dbf6d2488e824e5b516b8613f5296e64aa5fe90970f0f7fb25da923"
   },
   "phone-push.js": {
     "sha256": "691932c67a1f9beed20e7ecf04f1591994a3c4ef67d2c0dc0847652ab462f308",
@@ -104,8 +104,8 @@
     "reason": "Use the configured instance name on operator and end-user surfaces."
   },
   "provider-options.js": {
-    "sha256": "8efe94c6fb5463aa01a2c28812fcc95a5d03244851aad4913157fa04c9a568a5",
-    "reason": "Only publish a static client when its ID and callback are configured. Support operator-configured upstream OIDC sign-in. Expose the optional picture URL in the OIDC profile scope."
+    "sha256": "f92a03e6686e3bb706288dcda236bd8c8e1176cf0e8d0f0328098a3bee9db9ec",
+    "reason": "Only publish a static client when its ID and callback are configured. Support operator-configured upstream OIDC sign-in. Expose the optional picture URL in the OIDC profile scope. Omit the reference to an unshipped source map."
   },
   "public-ui.js": {
     "sha256": "9ae2ef25dc719c9b0b4c36d922a2443e255429bd077fba5f1be3950e6e0f564a",
@@ -132,12 +132,12 @@
     "reason": "Bind the optional Windows gateway to an operator-selected issuer, origin, identities and verified ingress."
   },
   "admin-auth.js": {
-    "reason": "Support passkey-only local identities alongside the AD installation mode.",
-    "sha256": "03c318c792536a2bd867d4ca91cac57436b25c264ae9811ab811b22174700f37"
+    "reason": "Support passkey-only local identities alongside the AD installation mode. Omit the reference to an unshipped source map.",
+    "sha256": "4a02538bee1ee4dd48800ae86bc235a59ff42df6021c894e8369333b8e3264cd"
   },
   "mfa-manage.js": {
-    "reason": "Support passkey-only local identities alongside the AD installation mode.",
-    "sha256": "11a022b91667f41522c7e1f194cea805bd4821999775755a5096ec4ff1014bb3"
+    "reason": "Support passkey-only local identities alongside the AD installation mode. Load directory support through the selected provider. Omit the reference to an unshipped source map.",
+    "sha256": "5c7940e810b6342b60c16846cd790331eb66bb43107d2c83d804d93947d71f1f"
   },
   "passkey-ui.js": {
     "reason": "Support passkey-only local identities alongside the AD installation mode.",
@@ -152,7 +152,7 @@
     "reason": "Read optional AD profile pictures by immutable directory identity."
   },
   "httputil.js": {
-    "sha256": "dd375caeefe5c0f99c9f6a98e286f2331357b1f32bcd775aec246e8ef1558fdf",
-    "reason": "Use the configured issuer host for OIDC links regardless of proxy headers."
+    "sha256": "dccb54f47ee5f57c4179c494f2fca40ab1a33b299054910416341a10dd7e5d2f",
+    "reason": "Use the configured issuer host for OIDC links regardless of proxy headers. Decode UTF-8 across request chunks while enforcing byte limits."
   }
 }

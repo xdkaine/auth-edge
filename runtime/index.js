@@ -712,6 +712,7 @@ async function handleChangePasswordPost(req, res, uid) {
  */
 async function readJsonObjectBody(req) {
     const raw = await new Promise((resolve, reject) => {
+        req.setEncoding('utf8');
         let data = '';
         req.on('data', (chunk) => {
             data += chunk;
@@ -747,6 +748,7 @@ async function readJsonishBody(req) {
     // internal callers are the portal's fetch (JSON) while ops curl tends to
     // default to form encoding - both must work.
     const raw = await new Promise((resolve, reject) => {
+        req.setEncoding('utf8');
         let data = '';
         req.on('data', (chunk) => {
             data += chunk;
@@ -1150,17 +1152,26 @@ async function handleAdminRoutes(req, res, config, requestPath) {
         res.end(admin_static_1.ADMIN_THEME_JS);
         return;
     }
+    if (method === 'POST' && requestPath === '/admin/sso') {
+        if (req.headers.origin !== new URL(config.issuer).origin) {
+            res.writeHead(403, jsonHeaders).end(JSON.stringify({ error: 'Invalid request origin' }));
+            return;
+        }
+        if (await require('./admin-sso.cjs').tryReuse(req, res, config, redis, mfa, provider, true))
+            return;
+        res.writeHead(303, {
+            Location: '/admin',
+            'Cache-Control': 'no-store',
+            'Set-Cookie': '__Host-auth_admin_pause=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0',
+        }).end();
+        return;
+    }
     // Rendered sign-in preview drafts. Own CSP: the ONLY surface allowed to be
     // framed (by the console itself); scripts stay disabled entirely because
     // preview pages are rendered script-free by design.
     const previewMatch = /^\/admin\/preview\/([A-Za-z0-9_-]{1,64})$/.exec(requestPath);
     if (previewMatch && method === 'GET') {
-        if (method === 'POST' && requestPath === '/admin/sso') {
-        if (req.headers.origin !== new URL(config.issuer).origin) { res.writeHead(403, jsonHeaders).end(JSON.stringify({error:'Invalid request origin'})); return; }
-        if (await require('./admin-sso.cjs').tryReuse(req,res,config,redis,mfa,provider,true)) return;
-        res.writeHead(303, {Location:'/admin', 'Cache-Control':'no-store', 'Set-Cookie':'__Host-auth_admin_pause=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'}).end(); return;
-    }
-    const principal = await (0, admin_auth_1.adminPrincipalFromRequest)(req, config, redis, (receipt, accountId, destination) => mfa.validateReceipt(receipt, accountId, destination));
+        const principal = await (0, admin_auth_1.adminPrincipalFromRequest)(req, config, redis, (receipt, accountId, destination) => mfa.validateReceipt(receipt, accountId, destination));
         if (!principal) {
             res.writeHead(401, jsonHeaders);
             res.end(JSON.stringify({ error: 'unauthenticated' }));
@@ -1630,7 +1641,7 @@ async function main() {
                         res.writeHead(400).end();
                         return;
                     }
-                    const active = await (0, session_liveness_1.isClientSessionLive)(redis, parsed.sid, id, body.sub, async (accountId,uid)=>{const current=await provider.Session.findByUid(uid);return current?.accountId===accountId && Array.isArray(current.amr) && (await checkApplicationAccess(id,accountId,current.amr)).allowed && (!config.mfa?.required || ((body.require_mfa===true || body.require_mfa==='true') ? await mfa.validateOidc(accountId,uid) : await sessionAssurance(accountId,uid,id)));});
+                    const active = await (0, session_liveness_1.isClientSessionLive)(redis, parsed.sid, id, body.sub, async (accountId,uid)=>{const current=await provider.Session.findByUid(uid);return current?.accountId===accountId && Array.isArray(current.amr) && (await checkApplicationAccess(id,accountId,current.amr)).allowed && (!config.mfa?.required || (body.require_mfa === 'true' ? await mfa.validateOidc(accountId,uid) : await sessionAssurance(accountId,uid,id)));});
                     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
                     res.end(JSON.stringify({ active: active && await app_account_links.accountSessionCurrent(id, body.sub, app_account_links.normalizeSessionEvidence(body)) }));
                 }

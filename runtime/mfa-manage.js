@@ -2,7 +2,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const config_1 = require("./config");
 const db_1 = require("./db");
-const ldap_1 = require("./ldap");
 const mfa_1 = require("./mfa");
 const mfa_crypto_1 = require("./mfa-crypto");
 /** Operator-only process: requires database and directory credentials, never exposed over HTTP. */
@@ -62,4 +61,3 @@ async function main() {
     }
 }
 void main().catch(() => { console.error('MFA administration failed. Check command arguments, directory access, configuration and database availability.'); process.exitCode = 1; });
-//# sourceMappingURL=mfa-manage.js.map

@@ -163,4 +163,3 @@ async function evaluateApplicationAccess(config, clientId, username, context) {
         return denied;
     }
 }
-//# sourceMappingURL=application-access.js.map

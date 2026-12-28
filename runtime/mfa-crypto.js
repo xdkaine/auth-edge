@@ -39,4 +39,3 @@ function totpStep(seed, code, now = Date.now()) {
     const delta = otp.validate({ token: code, timestamp: now, window: 1 });
     return delta === null ? null : Math.floor(now / 30_000) + delta;
 }
-//# sourceMappingURL=mfa-crypto.js.map

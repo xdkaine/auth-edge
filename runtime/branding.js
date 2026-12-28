@@ -375,4 +375,3 @@ function markdownToSafeHtml(markdown) {
     const raw = marked_1.marked.parse(markdown, { async: false });
     return (0, sanitize_html_1.default)(raw, MARKDOWN_SANITIZE_OPTIONS).trim();
 }
-//# sourceMappingURL=branding.js.map

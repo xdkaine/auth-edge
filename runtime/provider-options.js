@@ -279,4 +279,3 @@ jwks) {
         },
     };
 }
-//# sourceMappingURL=provider-options.js.map
